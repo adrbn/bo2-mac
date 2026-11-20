@@ -21,6 +21,9 @@
 // lit. Rien ici ne bloque le fil invite plus que le temps d'une copie de 16 octets.
 #import <Foundation/Foundation.h>
 #import <GameController/GameController.h>
+#import <CoreHaptics/CoreHaptics.h>
+// CoreHaptics linked from here, so the link flags in tools/boot.py (part of the lift signature) stay unchanged.
+asm(".linker_option \"-framework\", \"CoreHaptics\"");
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -127,6 +130,55 @@ Gamepad etat(GCExtendedGamepad* g) {
     return e;
 }
 
+// Vibration (XInputSetState): the left motor (low, heavy) on the left handle, the right one (high, light) on the right,
+// each a looping continuous haptic whose intensity follows the game's value. Player 1's pad only.
+// ponytail: no rumble for split screen player 2 (XInputSetState idx 1); add it when someone asks.
+struct Moteur { CHHapticEngine* e = nil; id<CHHapticAdvancedPatternPlayer> p = nil; bool joue = false; };
+Moteur g_vib[2];
+uint16_t g_vib_val[2] = {0, 0};
+
+Moteur creer_moteur(GCController* c, GCHapticsLocality loc, float nettete) {
+    Moteur m;
+    if (!c.haptics || ![c.haptics.supportedLocalities containsObject:loc]) return m;
+    CHHapticEngine* e = [c.haptics createEngineWithLocality:loc];
+    NSError* err = nil;
+    if (!e || ![e startAndReturnError:&err]) return m;
+    e.playsHapticsOnly = YES;
+    CHHapticEvent* ev = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous parameters:@[
+        [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:1.0f],
+        [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:nettete]]
+        relativeTime:0 duration:30];
+    CHHapticPattern* pat = [[CHHapticPattern alloc] initWithEvents:@[ev] parameters:@[] error:&err];
+    id<CHHapticAdvancedPatternPlayer> p = pat ? [e createAdvancedPlayerWithPattern:pat error:&err] : nil;
+    if (!p) return m;
+    p.loopEnabled = YES;
+    m.e = e; m.p = p;
+    return m;
+}
+
+void vibrer_moteur(int k, uint16_t v) {   // on g_file
+    Moteur& m = g_vib[k];
+    if (!m.p) return;
+    NSError* err = nil;
+    if (!v) { if (m.joue) [m.p stopAtTime:CHHapticTimeImmediate error:&err]; m.joue = false; return; }
+    if (!m.joue) {
+        [m.e startAndReturnError:&err];   // the engine may have been stopped by the system (app in the background)
+        m.joue = [m.p startAtTime:CHHapticTimeImmediate error:&err];
+    }
+    CHHapticDynamicParameter* d = [[CHHapticDynamicParameter alloc]
+        initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl value:v / 65535.0f relativeTime:0];
+    [m.p sendParameters:@[d] atTime:CHHapticTimeImmediate error:&err];
+}
+
+void brancher_vibration(GCController* c) {   // on g_file
+    bool deux = c.haptics && [c.haptics.supportedLocalities containsObject:GCHapticsLocalityLeftHandle]
+                          && [c.haptics.supportedLocalities containsObject:GCHapticsLocalityRightHandle];
+    g_vib[0] = creer_moteur(c, deux ? GCHapticsLocalityLeftHandle : GCHapticsLocalityDefault, 0.2f);
+    g_vib[1] = deux ? creer_moteur(c, GCHapticsLocalityRightHandle, 0.8f) : Moteur{};
+    g_vib_val[0] = g_vib_val[1] = 0;
+    fprintf(stderr, "[PAD] vibration: %s\n", !g_vib[0].p ? "none" : deux ? "two motors" : "one motor");
+}
+
 void brancher(GCController* c) {
     if (!c.extendedGamepad) {
         fprintf(stderr, "[PAD] ignoree (pas de profil etendu) : %s\n", c.vendorName.UTF8String ?: "?");
@@ -146,7 +198,7 @@ void brancher(GCController* c) {
     c.handlerQueue = g_file;
     c.extendedGamepad.valueChangedHandler = ^(GCExtendedGamepad* g, GCControllerElement*) { lire(g); };
     GCExtendedGamepad* g = c.extendedGamepad;
-    dispatch_async(g_file, ^{ lire(g); });
+    dispatch_async(g_file, ^{ lire(g); brancher_vibration(c); });
     fprintf(stderr, "[PAD] manette branchee sur l'index 0 : %s (%s)\n",
             c.vendorName.UTF8String ?: "?", c.productCategory.UTF8String ?: "?");
     activer_gpad();
@@ -162,6 +214,7 @@ void debrancher(GCController* c) {
     }
     if (c != g_ctl) return;
     g_ctl = nil; g_branchee = false; g_etat = Gamepad{}; ++g_paquet;
+    dispatch_async(g_file, ^{ for (Moteur& m : g_vib) { [m.e stopWithCompletionHandler:nil]; m = Moteur{}; } });
     fprintf(stderr, "[PAD] manette debranchee\n");
 }
 
@@ -305,16 +358,22 @@ extern "C" uint32_t bo2_pad_capacites(uint32_t idx, uint8_t out[20]) {
     return kSucces;
 }
 
-// XInputSetState : la vibration. Pas encore rendue (CHHapticEngine) ; comptee pour le temoin.
+// XInputSetState : la vibration, rendue par CoreHaptics sur la file des manettes (jamais sur le fil invite). Le jeu
+// repete souvent la meme valeur : seul un changement part vers la manette.
 extern "C" uint32_t bo2_pad_vibrer(uint32_t idx, uint16_t gauche, uint16_t droite) {
     initialiser();
     static uint64_t n = 0;
     const uint64_t k = (gauche || droite) ? ++n : 0;
     if (k && (k & (k - 1)) == 0)
-        fprintf(stderr, "[PAD] vibration #%llu demandee (%u, %u), pas encore rendue\n",
-                (unsigned long long)n, gauche, droite);
+        fprintf(stderr, "[PAD] vibration #%llu (%u, %u)\n", (unsigned long long)n, gauche, droite);
     std::lock_guard<std::mutex> lk(g_mu);
-    return (idx == 0 && g_branchee) ? kSucces : kNonBranchee;
+    if (idx != 0 || !g_branchee) return kNonBranchee;
+    dispatch_async(g_file, ^{
+        const uint16_t v[2] = {gauche, droite};
+        if (!g_vib[1].p) { uint16_t m = gauche > droite ? gauche : droite; if (m != g_vib_val[0]) vibrer_moteur(0, g_vib_val[0] = m); return; }
+        for (int i = 0; i < 2; i++) if (v[i] != g_vib_val[i]) vibrer_moteur(i, g_vib_val[i] = v[i]);
+    });
+    return kSucces;
 }
 
 // Le top du script : appele par le runtime au [DB-LOADXFILE] de la carte mesuree.
