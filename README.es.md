@@ -366,7 +366,7 @@ se juega cuando lo posees y sus archivos están en la carpeta de tu juego.
 7. **Mandos**: vibración y aim assist.
 8. **Juntos**: la pantalla dividida local en Zombies, que la versión de PC nunca tuvo, es experimental (un juego,
    dos jugadores, mitades superior e inferior, unos 28 fps en un M1), con un interruptor en el menú de la app. Siguiente: sockets UDP reales para el cooperativo de Zombies,
-   Grief y Turned, y el multijugador por LAN.
+   Grief y Turned, y el multijugador por LAN. Después: juego en línea en servidores crossplay de la comunidad ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 9. **Más adelante**: MetalFX, posprocesado al presentar el fotograma, texturas de reemplazo cargadas desde la propia copia del jugador, y sombras y oclusión ambiental con trazado de rayos en los Mac que lo tienen por hardware (M3 y posteriores).
 
 <img src="docs/assets/rule-11.svg" alt="" width="100%">
