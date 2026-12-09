@@ -394,6 +394,10 @@ Pour une copie que l'utilisateur possède, sur un matériel que l'utilisateur po
 Ceci est un projet de fan non officiel. Call of Duty et Black Ops sont des marques d'Activision Publishing, Inc. Steam est une
 marque de Valve Corporation. Ce projet n'est ni affilié à Activision, Treyarch, Microsoft ou Valve, ni approuvé ni parrainé par eux. Pour jouer, achetez le jeu.
 
+## Projets liés
+
+- **Black Ops III sur Apple Silicon** : [bo3mac](https://github.com/mawlicious/bo3mac) par mawlicious, inspiré de bo2-mac. Un projet distinct, sans lien et non testé ici.
+
 ## Star History
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">

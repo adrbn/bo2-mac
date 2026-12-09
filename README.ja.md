@@ -404,6 +404,10 @@ scripts/make_app.sh --from-source
 Valve Corporation の商標です。このプロジェクトは、Activision、Treyarch、Microsoft、Valve と提携しておらず、承認も
 後援も受けていません。プレイするにはゲームを購入してください。
 
+## 関連プロジェクト
+
+- **Apple Silicon 上の Black Ops III**: mawlicious による [bo3mac](https://github.com/mawlicious/bo3mac)。bo2-mac に触発されたプロジェクトです。別のプロジェクトであり、提携関係はなく、ここではテストしていません。
+
 ## Star History
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">

@@ -396,6 +396,10 @@ SteamStub, и **этот репозиторий не предоставляет 
 знак Valve Corporation. Этот проект не связан с Activision, Treyarch, Microsoft или Valve, не одобрен и не спонсируется ими. Чтобы играть,
 купите игру.
 
+## Связанные проекты
+
+- **Black Ops III на Apple Silicon**: [bo3mac](https://github.com/mawlicious/bo3mac) от mawlicious, вдохновлён bo2-mac. Отдельный проект, не связан с этим и здесь не тестировался.
+
 ## История звёзд
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">

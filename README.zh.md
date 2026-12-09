@@ -389,6 +389,10 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
 Valve Corporation 的商标。本项目与 Activision、Treyarch、
 Microsoft 或 Valve 没有隶属关系，也未获得其认可或赞助。要游玩，请购买游戏。
 
+## 相关项目
+
+- **Apple Silicon 上的 Black Ops III**：mawlicious 的 [bo3mac](https://github.com/mawlicious/bo3mac)，受 bo2-mac 启发。这是一个独立项目，与本项目无关，此处未测试。
+
 ## Star History
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">

@@ -396,6 +396,10 @@ This is an unofficial fan project. Call of Duty and Black Ops are trademarks of 
 trademark of Valve Corporation. This project is not affiliated with, endorsed by or sponsored by Activision, Treyarch,
 Microsoft or Valve. To play, buy the game.
 
+## Related projects
+
+- **Black Ops III on Apple Silicon**: [bo3mac](https://github.com/mawlicious/bo3mac) by mawlicious, inspired by bo2-mac. A separate project, not affiliated and not tested here.
+
 ## Star History
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">

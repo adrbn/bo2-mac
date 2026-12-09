@@ -389,6 +389,10 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
 이것은 비공식 팬 프로젝트입니다. Call of Duty와 Black Ops는 Activision Publishing, Inc.의 상표입니다. Steam은 Valve Corporation의
 상표입니다. 이 프로젝트는 Activision, Treyarch, Microsoft, Valve와 제휴하거나 이들의 보증 또는 후원을 받지 않았습니다. 플레이하려면 게임을 구매하세요.
 
+## 관련 프로젝트
+
+- **Apple Silicon의 Black Ops III**: mawlicious의 [bo3mac](https://github.com/mawlicious/bo3mac), bo2-mac에서 영감을 받은 프로젝트. 별개의 프로젝트이며 제휴 관계가 없고 여기서 테스트하지 않았습니다.
+
 ## 스타 히스토리
 
 <a href="https://www.star-history.com/#adrbn/bo2-mac&Date">
