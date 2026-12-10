@@ -4295,9 +4295,11 @@ static void impl_PulseEvent(State& s) {
         // et `wake_at`, eux, sont ecrases par la passe de reveil.
         //
         // Rayon d'action MESURE, pas suppose : sur tout un run, un seul handle a
-        // Pulse > 0 -- 0x10028, le pool d'ouvriers de rendu. Opt-in tant qu'un
-        // A/B n'a pas parle, meme discipline que BO2_PULSE_SEQ et BO2_WFSO_REALMS.
-        static const bool inwait = bo2_env_on("BO2_PULSE_INWAIT");
+        // Pulse > 0 -- 0x10028, le pool d'ouvriers de rendu.
+        // A/B 2026-12-10 (multi, killcams forcees, M1) : sans, 8-15 img/s des la
+        // premiere killcam et jusqu'a la fin ; avec, 50-55 tout du long. Actif par
+        // defaut ; BO2_PULSE_INWAIT=0 rend l'ancien comportement.
+        static const bool inwait = bo2_env_on("BO2_PULSE_INWAIT", true);
         GThread* self = (g_cur >= 0 && g_cur < (int)sched_nthreads())
                       ? g_threads[g_cur] : nullptr;
         for (size_t i = 0, n = sched_nthreads(); i < n; i++) {   // P651/C6 : jamais la fin du vecteur
