@@ -418,10 +418,15 @@ callback_startgametype()
     set_sides();
     init_strings();
     precache_team_strings();
+    // _hud::fadetoblackforxsec (retour de missile, de drone...) l'affiche.
+    precacheshader( "black" );
     init_spawn_tables();
     init_modules();
 
     [[ level.onprecachegametype ]]();
+    // Lu par _utility::iskillstreaksenabled() : sans lui, aucune série n'est
+    // donnée. Posé avant le mode, que _pregame puisse le remettre à 0.
+    level.killstreaksenabled = 1;
     [[ level.onstartgametype ]]();
 
     reset_round_state();
