@@ -357,7 +357,7 @@ Ce qui est déjà converti est conservé. Si cela échoue encore, ouvrez une iss
 4. **Plus rapide, sans chaleur** : la campagne est limitée par le thread d'ordonnancement, le multijoueur avec 11 bots par le thread
    serveur. Des réécritures natives des fonctions les plus chaudes (la réverbération tourne déjà en natif), puis des fréquences d'images
    au-delà de 60 pour les écrans 120 Hz.
-5. **Manettes** : une zone morte du stick plus petite ([#14](https://github.com/adrbn/bo2-mac/issues/14)), la vibration, l'aim assist.
+5. **Manettes** : une zone morte du stick plus petite ([#14](https://github.com/adrbn/bo2-mac/issues/14)), la vibration, l'aim assist, les icônes de boutons PlayStation avec une manette PlayStation.
 6. **Ensemble** : Grief et Turned, une disposition plus propre de l'écran partagé ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    puis le jeu en ligne sur des serveurs crossplay de la communauté ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Plus tard** : MetalFX, le post-traitement à la présentation de l'image, des textures de remplacement chargées depuis la copie du

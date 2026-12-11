@@ -370,7 +370,7 @@ convertido é mantido. Se ainda assim falhar, abra uma issue com o log que ele i
 4. **Mais rápido, sem calor**: a campanha é limitada pela thread do scheduler, o multiplayer com 11 bots pela thread
    do servidor. Reescritas nativas das funções mais quentes (a reverberação já roda nativamente), depois taxas de
    quadros acima de 60 para telas de 120 Hz.
-5. **Controles**: uma zona morta menor no analógico ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibração, aim assist.
+5. **Controles**: uma zona morta menor no analógico ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibração, aim assist, ícones de botões do PlayStation com um controle de PlayStation.
 6. **Juntos**: Grief e Turned, um layout de tela dividida mais limpo ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    depois jogo online em servidores crossplay da comunidade ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Mais tarde**: MetalFX, pós-processamento na apresentação do quadro, texturas de substituição carregadas a partir

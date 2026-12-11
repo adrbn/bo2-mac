@@ -355,7 +355,7 @@ Ciò che è già convertito viene conservato. Se continua a fallire, apri una is
 4. **Più veloce, senza calore**: la campagna è limitata dal thread dello scheduler, il multiplayer con 11 bot dal thread del
    server. Riscritture native delle funzioni più calde (il riverbero gira già in nativo), poi frame rate oltre i 60 per gli
    schermi a 120 Hz.
-5. **Controller**: una deadzone dello stick più piccola ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibrazione, aim assist.
+5. **Controller**: una deadzone dello stick più piccola ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibrazione, aim assist, icone dei tasti PlayStation con un controller PlayStation.
 6. **Insieme**: Grief e Turned, una disposizione più pulita dello schermo condiviso ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    poi il gioco online su server crossplay della community ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Più avanti**: MetalFX, post-elaborazione al momento della presentazione del fotogramma, texture sostitutive caricate dalla copia

@@ -352,7 +352,7 @@ already converted is kept. If it still fails, open an issue with the log it name
 4. **Faster, without heat**: the campaign is bound by the scheduler thread, multiplayer with 11 bots by the server
    thread. Native rewrites of the hottest functions (the reverb already runs natively), then frame rates above 60 for
    120 Hz screens.
-5. **Controllers**: a smaller stick deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibration, aim assist.
+5. **Controllers**: a smaller stick deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibration, aim assist, PlayStation button icons with a PlayStation controller.
 6. **Together**: Grief and Turned, a cleaner split screen layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    then online play on community crossplay servers ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Later**: MetalFX, post-processing when the frame is presented, replacement textures loaded from the player's own

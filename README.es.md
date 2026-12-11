@@ -358,7 +358,7 @@ Lo ya convertido se conserva. Si aun así falla, abre un issue con el log que in
 4. **Más rápido, sin calor**: la campaña está limitada por el hilo del planificador, el multijugador con 11 bots por el hilo del
    servidor. Reescrituras nativas de las funciones más calientes (la reverberación ya se ejecuta de forma nativa), y luego tasas de
    fotogramas superiores a 60 para pantallas de 120 Hz.
-5. **Mandos**: una zona muerta del stick más pequeña ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibración, aim assist.
+5. **Mandos**: una zona muerta del stick más pequeña ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibración, aim assist, iconos de botones de PlayStation con un mando de PlayStation.
 6. **Juntos**: Grief y Turned, una disposición más limpia de la pantalla dividida ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    y después juego en línea en servidores crossplay de la comunidad ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Más adelante**: MetalFX, posprocesado al presentar el fotograma, texturas de reemplazo cargadas desde la propia copia del jugador,

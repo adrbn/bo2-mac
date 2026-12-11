@@ -343,7 +343,7 @@ scripts/make_app.sh --from-source
 3. **更短的转换**：对很少运行的代码减少优化。三种模式只共享其 4 % 的函数，因此只转换一次共享代码收益不大。
 4. **更快，且不发热**：战役受限于调度线程，有 11 个机器人的多人模式受限于服务器线程。对最热点的函数进行原生重写
    （混响已经以原生方式运行），然后是面向 120 Hz 屏幕的高于 60 的帧率。
-5. **手柄**：更小的摇杆死区（[#14](https://github.com/adrbn/bo2-mac/issues/14)）、振动、辅助瞄准。
+5. **手柄**：更小的摇杆死区（[#14](https://github.com/adrbn/bo2-mac/issues/14)）、振动、辅助瞄准、使用 PlayStation 手柄时显示 PlayStation 按键图标。
 6. **一起玩**：Grief 和 Turned、更整洁的分屏布局（[#14](https://github.com/adrbn/bo2-mac/issues/14)），
    之后是在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
 7. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac

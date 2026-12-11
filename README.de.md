@@ -376,7 +376,7 @@ nennt.
 4. **Schneller, ohne Hitze**: Die Kampagne ist durch den Scheduler-Thread begrenzt, Mehrspieler mit 11 Bots durch den
    Server-Thread. Native Neuschreibungen der heißesten Funktionen (der Hall läuft schon nativ), dann Bildraten über 60
    für 120-Hz-Bildschirme.
-5. **Controller**: eine kleinere Stick-Deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), Vibration, Zielhilfe.
+5. **Controller**: eine kleinere Stick-Deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), Vibration, Zielhilfe, PlayStation-Tastensymbole mit einem PlayStation-Controller.
 6. **Gemeinsam**: Grief und Turned, ein saubereres Splitscreen-Layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    danach Onlinespiel auf Crossplay-Servern der Community ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Später**: MetalFX, Nachbearbeitung bei der Präsentation des Bildes, Ersatztexturen, geladen aus der eigenen Kopie

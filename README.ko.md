@@ -350,7 +350,7 @@ scripts/make_app.sh --from-source
    공유 코드를 한 번만 변환해서는 얻는 것이 적습니다.
 4. **더 빠르게, 발열 없이**: 캠페인은 스케줄러 스레드가, 봇 11명의 멀티플레이어는 서버 스레드가 병목입니다.
    가장 뜨거운 함수들의 네이티브 재작성(리버브는 이미 네이티브로 실행됩니다), 그다음은 120 Hz 화면을 위한 60 초과 프레임 레이트입니다.
-5. **컨트롤러**: 더 작은 스틱 데드존([#14](https://github.com/adrbn/bo2-mac/issues/14)), 진동, 에임 어시스트.
+5. **컨트롤러**: 더 작은 스틱 데드존([#14](https://github.com/adrbn/bo2-mac/issues/14)), 진동, 에임 어시스트, PlayStation 컨트롤러 사용 시 PlayStation 버튼 아이콘.
 6. **함께**: Grief와 Turned, 더 깔끔한 분할 화면 레이아웃([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    그다음 커뮤니티 크로스플레이 서버에서의 온라인 플레이([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **나중에**: MetalFX, 프레임을 표시할 때의 포스트 프로세싱, 플레이어 본인의 사본에서 불러오는 교체 텍스처, 하드웨어 레이
