@@ -36,24 +36,28 @@
   <img src="docs/assets/art/de/steps-dark.svg" alt="1, App laden. 2, Steam-Ordner wählen. 3, spielen." width="100%">
 </picture>
 
-1. Lade `Black Ops II.app` von den [Releases](https://github.com/adrbn/bo2-mac/releases) herunter und öffne sie:
-   macOS 26 oder neuer, kein Terminal. Unter macOS 14 und 15 [baust du sie über das Terminal](#install).
+1. Lade `Black Ops II.app` von den [Releases](https://github.com/adrbn/bo2-mac/releases) herunter und öffne sie (macOS 26
+   oder neuer; unter 14 und 15 [baust du sie über das Terminal](#install)).
 2. Zeige ihr deinen Steam-Spieleordner. Sie konvertiert das Spiel auf deinem Mac: etwa 1 Stunde 45 auf einem M1, die
-   Kampagne zuerst, in etwa 45 Minuten.
-3. Spiele. Einmal am Tag sucht die App nach einem neueren Release und aktualisiert sich selbst; dabei wird nur neu
-   gemacht, was sich geändert hat.
+   Kampagne zuerst.
+3. Spiele. Die App aktualisiert sich selbst.
 
 <a name="play-together"></a>
 <img src="docs/assets/art/de/together.svg" alt="Gemeinsam spielen. Ein Code, und deine Freunde sind drin. Im selben Netz oder überall per Tailscale." width="100%">
 
-**Über LAN oder Tailscale.** Mehrspieler und Zombies, aus den eigenen Menüs des Spiels. Der Host öffnet
-**CUSTOM GAMES** und schaltet **LAN GAME** ein: Die Zeile zeigt einen Code wie `NG8A-9TB8`, und eine
-**TAILSCALE**-Zeile zeigt einen zweiten Code, wenn der Mac in [Tailscale](https://tailscale.com) ist. Die anderen
-wählen **JOIN LAN GAME** und geben den Code ein. Nichts geht ins Internet, und LAN GAME bleibt aus, bis der Host es
-einschaltet. Noch nicht zwischen zwei Macs getestet: Erzähl uns, wie es läuft.
+**Über LAN oder Tailscale**, in Mehrspieler und Zombies, aus den eigenen Menüs des Spiels:
 
-**Auf einem Mac.** Schließe einen zweiten Controller an und drücke darauf in der Zombies-Lobby Start oder A: Spieler 2
-steigt in der unteren Bildschirmhälfte ein, wie auf einer Konsole (etwa 28 fps auf einem M1). Beides ist experimentell.
+1. Der Host öffnet **CUSTOM GAMES** und schaltet **LAN GAME** ein. Ein Code erscheint, etwa `NG8A-9TB8`. Mit
+   [Tailscale](https://tailscale.com) zeigt eine **TAILSCALE**-Zeile einen zweiten Code.
+2. Die anderen wählen **JOIN LAN GAME** und geben den Code ein.
+
+Nichts geht ins Internet, und LAN GAME bleibt aus, bis der Host es einschaltet. Noch nicht zwischen zwei Macs getestet:
+Erzähl uns, wie es läuft.
+
+**Auf einem Mac**, in Zombies: Schließe einen zweiten Controller an und drücke darauf in der Lobby Start oder A.
+Spieler 2 steigt in der unteren Bildschirmhälfte ein (etwa 28 fps auf einem M1).
+
+Beides ist experimentell.
 
 <img src="docs/assets/art/de/stats.svg" alt="150.000 übersetzte Funktionen. 0 Zeilen Wine. 1 nativer Prozess." width="100%">
 
@@ -71,23 +75,22 @@ steigt in der unteren Bildschirmhälfte ein, wie auf einer Konsole (etwa 28 fps 
   <img src="docs/assets/art/de/how-dark.svg" alt="Prüfen, heben, falten, Runtime, Threads" width="100%">
 </picture>
 
-bo2-mac nimmt die drei ausführbaren Dateien von Black Ops II, die Kampagne (`t6sp.exe`), Zombies (`t6zm.exe`) und
-den Mehrspieler (`t6mp.exe`), und wandelt ihren x86-Maschinencode vorab in ARM64-Maschinencode um.
-[Remill](https://github.com/lifting-bits/remill) hebt jede Funktion auf LLVM IR, eine Kette eigener Passes schreibt
-dieses IR um, und das Ergebnis wird mit einer von Hand geschriebenen Win32-Runtime gelinkt, deren Direct3D 11 von
-Metal gezeichnet wird. Es gibt kein Wine und keinen JIT: Das Spiel läuft als nativer Code, in einem einzigen Prozess.
-Etwa 150.000 Funktionen werden über die drei ausführbaren Dateien hinweg übersetzt. Nur die kurzen Sequenzen, die der
-Kopierschutz versteckt, laufen in einem kleinen x86-Interpreter, ebenso jeder Code, den die Übersetzung verpasst hat.
-So kostet eine Lücke Geschwindigkeit, statt das Spiel abstürzen zu lassen.
+- **Vorab.** Die drei ausführbaren Dateien (Kampagne, Zombies, Mehrspieler) werden auf deinem Mac von x86- in
+  ARM64-Maschinencode umgewandelt, insgesamt etwa 150.000 Funktionen.
+- **Wie.** [Remill](https://github.com/lifting-bits/remill) hebt jede Funktion auf LLVM IR, eigene Passes machen sie schnell,
+  und eine von Hand geschriebene Win32-Runtime führt sie aus. Direct3D 11 wird von Metal gezeichnet.
+- **Nativ.** Kein Wine, kein JIT, keine virtuelle Maschine: ein einziger Mac-Prozess.
+- **Sicherheitsnetz.** Nur die kurzen Sequenzen, die der Kopierschutz versteckt, und jeder Code, den die Übersetzung
+  verpasst hat, laufen in einem kleinen x86-Interpreter. Eine Lücke kostet Geschwindigkeit, keinen Absturz.
 
-Black Ops II ist nie für den Mac erschienen, und auf Apple Silicon war es bisher nicht wirklich spielbar.
-[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) führt es unter CrossOver als
-unspielbar und unter Rosetta 2 als nicht unterstützt. Übrig bleibt eine Windows-ARM-VM in Parallels, mit Berichten,
-die von 1 Bild pro Sekunde in Matches auf einem M1 Max bis zu 60–80 auf M3 und M4 reichen
-([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)). Hier wird das Spiel einmal übersetzt, bevor
-es startet, in eine native ARM64-App: 60 Bilder pro Sekunde auf einem Standard-M1, ohne Windows und ohne virtuelle
-Maschine. Nativ zu sein heißt auch, dass es sich wie jede Mac-App korrigieren und erweitern lässt: Splitscreen, den die
-PC-Version nie hatte, ist als experimentelle Option in Zombies verfügbar.
+**Warum**
+
+- Black Ops II ist nie für den Mac erschienen.
+- Unter CrossOver ist es unspielbar, unter Rosetta 2 nicht unterstützt ([AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II)).
+- In einer Parallels-VM reichen die Berichte von 1 fps auf einem M1 Max bis 60–80 auf M3 und M4
+  ([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)).
+- Hier: 60 fps auf einem Standard-M1, und es kann wachsen wie jede Mac-App: Splitscreen in Zombies, den die PC-Version
+  nie hatte.
 
 <details>
 <summary><b>Die fünf Schritte im Detail</b>, der Kopierschutz und warum nicht Wine</summary>
@@ -278,20 +281,33 @@ Eingreifen.
   <img src="docs/assets/art/de/title-install-dark.svg" alt="Installation" height="76">
 </picture>
 
-Du brauchst einen Mac mit Apple Silicon, mindestens **20 GB frei** (die Konvertierung erreicht eine Spitze von etwa
-10 GB, etwa 4 GB bleiben), und Steam für Mac, angemeldet mit dem Konto, das das Spiel besitzt.
+**Du brauchst**
 
-**macOS 26 oder neuer: kein Terminal.** Lade `Black Ops II.app` von den [Releases](https://github.com/adrbn/bo2-mac/releases)
-herunter und öffne sie. Sie bringt ihre eigenen Übersetzungswerkzeuge mit (LLVM 17, Remill, Unicorn, libvpx, HLSLcc,
-capstone, gebaut von [scripts/make_toolchain.sh](scripts/make_toolchain.sh)) und keine Spieldatei. Beim ersten Mal
-bietet macOS an, Apples kostenlose Command Line Tools zu installieren: Klicke auf „Installieren“, dann im Fenster der
-App auf „Erneut versuchen“.
-Einmal am Tag beim Start sucht die App nach einem neueren Release und bietet an, es zu installieren. „Installieren,
-diese Version behalten“ behält die aktuelle App daneben, umbenannt mit ihrer Version, sodass das Öffnen dieser Version
-zurückführt. Ein Update behält, was schon konvertiert ist, und macht nur neu, was seine Änderungen berühren: Ein Fix an
-der Runtime linkt die drei Modi auf einem M1 in etwa 3 Minuten neu.
+- Einen Mac mit Apple Silicon und **20 GB frei** (die Konvertierung erreicht eine Spitze von etwa 10 GB, etwa 4 GB
+  bleiben).
+- Steam für Mac, angemeldet mit dem Konto, das das Spiel besitzt.
+- Die drei ausführbaren Dateien des Spiels ohne Valves Wrapper (siehe [Deine Spieldateien](#your-game-files) unten).
 
-**macOS 14 oder 15: über das Terminal**, mit Homebrew:
+**macOS 26 oder neuer: kein Terminal**
+
+1. Lade `Black Ops II.app` von den [Releases](https://github.com/adrbn/bo2-mac/releases) herunter und öffne sie.
+2. Beim ersten Mal bietet macOS Apples kostenlose Command Line Tools an: Klicke auf **Installieren**, dann in der App
+   auf **Erneut versuchen**.
+3. Zeige ihr deinen Spieleordner. Die Konvertierung dauert auf einem M1 etwa **1 Stunde 45**.
+
+- Die Kampagne wird zuerst konvertiert, in etwa 45 Minuten, und du kannst sie sofort spielen.
+- Zombies und Mehrspieler werden konvertiert, wenn du sie zum ersten Mal wählst, oder im Hintergrund.
+- Unter 8 GB frei hält die Konvertierung sauber an und setzt später dort fort, wo sie war.
+- Die App bringt ihre eigenen Übersetzungswerkzeuge mit (gebaut von [scripts/make_toolchain.sh](scripts/make_toolchain.sh)) und keine
+  Spieldatei.
+
+**Updates**
+
+- Einmal am Tag sucht die App nach einem neueren Release und bietet an, es zu installieren.
+- **Installieren, diese Version behalten** behält die aktuelle App neben der neuen, sodass du zurück kannst.
+- Ein Update macht nur neu, was sich geändert hat: Ein Fix an der Runtime dauert auf einem M1 etwa 3 Minuten.
+
+**macOS 14 oder 15: über das Terminal**, mit Homebrew, dann öffne `Black Ops II.app` wie oben:
 
 ```bash
 git clone https://github.com/adrbn/bo2-mac.git && cd bo2-mac
@@ -300,25 +316,22 @@ pip3 install capstone
 scripts/make_app.sh --from-source
 ```
 
-Öffne `Black Ops II.app`, zeige ihr deinen Spieleordner und lass sie konvertieren: etwa 1 Stunde 45 auf einem M1, die
-Kampagne zuerst in etwa 45 Minuten. Die Kampagne ist spielbar, sobald sie konvertiert ist: Spiele sie dann, und Zombies
-und Mehrspieler werden konvertiert, wenn du sie zum ersten Mal im Menü des Spiels wählst. Andernfalls läuft die
-Konvertierung durch alle drei weiter. Fällt die Festplatte unter 8 GB frei, hält die Konvertierung sauber an und setzt
-dort fort, wo sie war.
+Zum Aktualisieren, oder wenn die Konvertierung stoppt: `git pull && scripts/make_app.sh --from-source` im selben
+Ordner. Was bereits konvertiert ist, bleibt erhalten. Schlägt es trotzdem fehl, eröffne ein Issue mit dem Log, das es
+nennt.
 
-**Aktualisieren über das Terminal, oder wenn die Konvertierung stoppt.** Führe
-`git pull && scripts/make_app.sh --from-source` im Repository-Ordner aus: Was bereits konvertiert ist, bleibt erhalten,
-und die Konvertierung wird fortgesetzt. Schlägt es trotzdem fehl, eröffne ein Issue mit dem Log, das es nennt.
+<a name="your-game-files"></a>
+**Deine Spieldateien**
 
-Der Konverter akzeptiert nur den exakten Steam-Build, geprüft per SHA-256. Die Steam-Executables sind durch Valves
-SteamStub-Wrapper verschlüsselt, und **dieses Repository bietet keine Möglichkeit, ihn zu entfernen**: Der Konverter
-erwartet die drei entschlüsselten Abbilder in `~/.bo2-native/steam/` (`t6sp.exe.unpacked.exe`,
-`t6mp.exe.unpacked.exe`, `t6zm.exe.unpacked.exe`). Du erstellst sie selbst aus der Kopie, die du gekauft hast, mit
-einem separaten Werkzeug deiner Wahl. Nur der Wrapper muss weg: Die obigen Dateinamen und die SHA-256-Prüfung sagen dir
-sofort, ob eine Datei richtig ist. Teile diese Dateien niemals.
-
-**DLC.** Der Launcher fragt deinen Steam-Client, welche DLCs dein Konto besitzt, genau wie das Spiel es unter Windows
-tut. Eine DLC-Karte ist spielbar, wenn du sie besitzt und ihre Dateien in deinem Spieleordner liegen.
+- Nur der exakte Steam-Build wird akzeptiert, geprüft per SHA-256.
+- Die Steam-Executables sind durch Valves SteamStub-Wrapper verschlüsselt, und **dieses Repository bietet keine
+  Möglichkeit, ihn zu entfernen**. Erstelle die drei entschlüsselten Abbilder selbst aus der Kopie, die du gekauft hast,
+  mit einem separaten Werkzeug deiner Wahl.
+- Lege sie in `~/.bo2-native/steam/` ab, als `t6sp.exe.unpacked.exe`, `t6mp.exe.unpacked.exe` und
+  `t6zm.exe.unpacked.exe`. Die SHA-256-Prüfung sagt dir sofort, ob eine Datei richtig ist.
+- Teile diese Dateien niemals.
+- **DLC:** Der Launcher fragt Steam, welche DLCs dein Konto besitzt, wie das Spiel es unter Windows tut. Eine DLC-Karte
+  ist spielbar, wenn du sie besitzt und ihre Dateien in deinem Spieleordner liegen.
 
 <a name="limits"></a>
 
@@ -327,15 +340,14 @@ tut. Eine DLC-Karte ist spielbar, wenn du sie besitzt und ihre Dateien in deinem
   <img src="docs/assets/art/de/title-limits-dark.svg" alt="Grenzen" height="76">
 </picture>
 
-- **Kein Online-Spiel.** Mehrspieler und Zombies laufen gegen den Responder auf deinem Mac. Gemeinsam spielen über LAN oder Tailscale ist experimentell (siehe [Installation](#install)). League Play wird verweigert.
+- **Kein Online-Spiel.** Mehrspieler und Zombies laufen gegen den Responder auf deinem Mac. Gemeinsam spielen über LAN oder Tailscale ist experimentell (siehe [Gemeinsam spielen](#play-together)). League Play wird verweigert.
 - **Die Matchregeln sind unsere.** In einem Clean Room geschrieben (siehe [Methode](#method)); das Verhalten kann
   stellenweise vom Original abweichen.
 - **Hitze.** Der Mac wird bei langen Sitzungen sehr heiß (111–116 °C gemeldet auf dem M1). Spiele am Netz: Im
   Akkubetrieb drosselt macOS das Spiel stark. Das Netzteil vermeidet die Verlangsamung, nicht die Hitze.
-- **Erstes Spiel auf jeder Karte.** In Zombies und Mehrspieler werden Shader für Metal übersetzt, während die Karte
-  lädt, sodass dieses erste Laden länger dauert und die erste Minute noch leicht ruckeln kann. In der Kampagne werden
-  sie übersetzt, wenn sie zum ersten Mal erscheinen, sodass die Ladesequenz flüssig bleibt und der erste Durchgang durch
-  einen Ort ruckeln kann. Alles wird zwischengespeichert: Beim nächsten Mal lädt es schnell und läuft flüssig.
+- **Erstes Spiel auf jeder Karte.** Shader werden bei der ersten Verwendung für Metal übersetzt, sodass das erste Laden
+  länger dauert und die erste Minute ruckeln kann. Alles wird zwischengespeichert: Beim nächsten Mal lädt es schnell und
+  läuft flüssig.
 - **Auflösung.** Das Spiel rendert in 1920×1080, in einem Fenster von 1280×720 oder im Vollbild (⌘F).
 - **Andere Macs.** Nur ein M1 wurde gemessen. Auf einem M2 Pro konvertiert und läuft es ebenfalls (erster externer
   Bericht), aber für andere Macs wird keine Zahl behauptet.

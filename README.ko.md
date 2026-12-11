@@ -35,23 +35,27 @@
   <img src="docs/assets/art/ko/steps-dark.svg" alt="1, 앱 다운로드. 2, Steam 폴더 지정. 3, 플레이." width="100%">
 </picture>
 
-1. [릴리스](https://github.com/adrbn/bo2-mac/releases)에서 `Black Ops II.app`을 내려받아 엽니다. macOS 26 이상이면
-   터미널이 필요 없습니다. macOS 14와 15에서는 [터미널에서 빌드](#install)하세요.
-2. Steam 게임 폴더를 지정합니다. 게임은 당신의 Mac에서 변환됩니다. M1에서 약 1시간 45분이 걸리며, 캠페인이 먼저
-   약 45분 만에 끝납니다.
-3. 플레이. 하루에 한 번 앱이 새 릴리스를 확인해 스스로 업데이트하며, 바뀐 부분만 다시 처리합니다.
+1. [릴리스](https://github.com/adrbn/bo2-mac/releases)에서 `Black Ops II.app`을 내려받아 엽니다(macOS 26 이상. 14와 15에서는
+   [터미널에서 빌드](#install)하세요).
+2. Steam 게임 폴더를 지정합니다. 게임은 당신의 Mac에서 변환됩니다. M1에서 약 1시간 45분이 걸리며, 캠페인이 먼저입니다.
+3. 플레이. 앱은 스스로 업데이트합니다.
 
 <a name="play-together"></a>
 <img src="docs/assets/art/ko/together.svg" alt="함께 플레이. 코드 하나면 친구가 들어옵니다. 같은 네트워크에서, 또는 Tailscale로 어디서든." width="100%">
 
-**LAN이나 Tailscale로.** 멀티플레이어와 Zombies를 게임 자체 메뉴에서 즐깁니다. 호스트가 **CUSTOM GAMES**를 열고
-**LAN GAME**을 켜면, 그 줄에 `NG8A-9TB8` 같은 코드가 표시되고, Mac이 [Tailscale](https://tailscale.com)에 연결되어
-있으면 **TAILSCALE** 줄에 두 번째 코드가 표시됩니다. 나머지 사람들은 **JOIN LAN GAME**을 선택하고 코드를 입력합니다.
+**LAN이나 Tailscale로**, 멀티플레이어와 Zombies를 게임 자체 메뉴에서 즐깁니다.
+
+1. 호스트가 **CUSTOM GAMES**를 열고 **LAN GAME**을 켭니다. `NG8A-9TB8` 같은 코드가 표시됩니다.
+   [Tailscale](https://tailscale.com)에 연결되어 있으면 **TAILSCALE** 줄에 두 번째 코드가 표시됩니다.
+2. 나머지 사람들은 **JOIN LAN GAME**을 선택하고 코드를 입력합니다.
+
 인터넷으로는 아무것도 나가지 않으며, LAN GAME은 호스트가 켤 때까지 꺼져 있습니다. 아직 두 대의 Mac 사이에서는
 테스트하지 않았습니다. 결과를 알려 주세요.
 
-**Mac 한 대에서.** 두 번째 컨트롤러를 연결하고 Zombies 로비에서 그 컨트롤러의 Start 또는 A를 누르면, 콘솔처럼
-플레이어 2가 화면 아래쪽 절반으로 참가합니다(M1에서 약 28 fps). 둘 다 실험적입니다.
+**Mac 한 대에서**, Zombies의 경우: 두 번째 컨트롤러를 연결하고 로비에서 그 컨트롤러의 Start 또는 A를 누르세요.
+플레이어 2가 화면 아래쪽 절반으로 참가합니다(M1에서 약 28 fps).
+
+둘 다 실험적입니다.
 
 <img src="docs/assets/art/ko/stats.svg" alt="번역된 함수 150,000개. Wine 코드 0줄. 네이티브 프로세스 1개." width="100%">
 
@@ -69,22 +73,21 @@
   <img src="docs/assets/art/ko/how-dark.svg" alt="검사, 리프팅, 폴딩, 런타임, 스레드" width="100%">
 </picture>
 
-bo2-mac은 Black Ops II의 실행 파일 세 개, 즉 캠페인(`t6sp.exe`), Zombies(`t6zm.exe`), 멀티플레이어(`t6mp.exe`)를
-받아 x86 기계어를 사전(ahead-of-time) 방식으로 ARM64 기계어로 바꿉니다.
-[Remill](https://github.com/lifting-bits/remill)이 각 함수를 LLVM IR로 리프팅하고, 자체 패스 체인이 그 IR을 다시 쓰며,
-결과물은 직접 작성한 Win32 런타임과 링크됩니다. 이 런타임의 Direct3D 11은 Metal로 그려집니다. Wine도 JIT도
-없습니다. 게임은 단일 프로세스에서 네이티브 코드로 실행됩니다. 세 실행 파일에 걸쳐 약 150,000개의 함수가 번역됩니다.
-복사 방지가 숨기는 짧은 시퀀스와 번역에서 빠진 코드만 작은 x86 인터프리터에서 실행되므로, 구멍이 생기더라도
-게임이 죽는 대신 속도가 떨어지도록 만들어져 있습니다.
+- **사전 번역.** 실행 파일 세 개(캠페인, Zombies, 멀티플레이어)를 당신의 Mac에서 x86 기계어에서 ARM64 기계어로
+  바꿉니다. 모두 합쳐 약 150,000개의 함수입니다.
+- **방법.** [Remill](https://github.com/lifting-bits/remill)이 각 함수를 LLVM IR로 리프팅하고, 자체 패스가 빠르게 만들며,
+  직접 작성한 Win32 런타임이 실행합니다. Direct3D 11은 Metal로 그려집니다.
+- **네이티브.** Wine도, JIT도, 가상 머신도 없습니다. Mac 프로세스 하나입니다.
+- **안전망.** 복사 방지가 숨기는 짧은 시퀀스와 번역에서 빠진 코드만 작은 x86 인터프리터에서 실행됩니다. 구멍이
+  생기면 게임이 죽는 대신 속도가 떨어집니다.
 
-Black Ops II는 Mac으로 출시된 적이 없으며, Apple Silicon에서는 이전까지 제대로 플레이할 수 없었습니다.
-[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II)는 CrossOver에서는 플레이 불가,
-Rosetta 2에서는 지원되지 않는 것으로 분류합니다. 남는 것은 Parallels의 Windows ARM 가상 머신인데, 보고된 성능은
-M1 Max의 매치에서 초당 1프레임부터 M3와 M4의 60~80까지 다양합니다
-([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)). 여기서는 게임이 시작되기 전에 한 번 네이티브
-ARM64 앱으로 번역됩니다. 기본형 M1에서 초당 60프레임이며, Windows도 가상 머신도 필요 없습니다. 네이티브라는 것은
-다른 Mac 앱처럼 수정하고 확장할 수 있다는 뜻이기도 합니다. PC 버전에는 없었던 분할 화면은
-Zombies의 실험적 옵션으로 들어 있습니다.
+**이유**
+
+- Black Ops II는 Mac으로 출시된 적이 없습니다.
+- CrossOver에서는 플레이 불가, Rosetta 2에서는 지원되지 않습니다([AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II)).
+- Parallels 가상 머신에서는 M1 Max의 1 fps부터 M3와 M4의 60~80까지 보고가 다양합니다
+  ([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)).
+- 여기서는 기본형 M1에서 60 fps이며, 다른 Mac 앱처럼 확장할 수 있습니다. PC 버전에는 없었던 Zombies 분할 화면처럼요.
 
 <details>
 <summary><b>다섯 단계 자세히</b>, 복사 방지, 그리고 왜 Wine이 아닌가</summary>
@@ -259,18 +262,31 @@ macOS에 전달하자 한 번의 실행에서 짧은 오디오 버퍼가 908~187
   <img src="docs/assets/art/ko/title-install-dark.svg" alt="설치" height="76">
 </picture>
 
-Apple 실리콘 Mac, 최소 **20 GB의 여유 공간**(변환 중 최대 약 10 GB를 쓰고 약 4 GB가 남습니다), 그리고 게임을 보유한 계정으로
-로그인한 Mac용 Steam이 필요합니다.
+**필요한 것**
 
-**macOS 26 이상: 터미널 불필요.** [릴리스](https://github.com/adrbn/bo2-mac/releases)에서 `Black Ops II.app`을 내려받아
-엽니다. 자체 변환 도구(LLVM 17, Remill, Unicorn, libvpx, HLSLcc, capstone,
-[scripts/make_toolchain.sh](scripts/make_toolchain.sh)로 빌드)를 내장하고 있으며 게임 파일은 들어 있지 않습니다. 처음 실행하면 macOS가
-Apple의 무료 Command Line Tools 설치를 제안합니다. "설치"를 클릭한 뒤 앱 창에서 "다시 시도"를 클릭하세요.
-하루에 한 번 실행 시점에 앱이 새 릴리스를 확인하고 설치를 제안합니다. "설치, 이 버전 유지"를 선택하면
-현재 앱이 버전 이름으로 바뀌어 옆에 남으므로, 그것을 열면 이전 버전으로 돌아갑니다. 업데이트는 이미 변환된 것을 그대로 두고
-변경이 닿는 부분만 다시 처리합니다. 런타임 수정이라면 M1에서 세 모드를 다시 링크하는 데 약 3분이 걸립니다.
+- **20 GB의 여유 공간**이 있는 Apple 실리콘 Mac(변환 중 최대 약 10 GB를 쓰고 약 4 GB가 남습니다).
+- 게임을 보유한 계정으로 로그인한 Mac용 Steam.
+- Valve의 래퍼를 제거한 게임 실행 파일 세 개(아래 [게임 파일](#your-game-files) 참조).
 
-**macOS 14 또는 15: 터미널에서**, Homebrew를 사용합니다.
+**macOS 26 이상: 터미널 불필요**
+
+1. [릴리스](https://github.com/adrbn/bo2-mac/releases)에서 `Black Ops II.app`을 내려받아 엽니다.
+2. 처음에는 macOS가 Apple의 무료 Command Line Tools 설치를 제안합니다. **설치**를 클릭한 뒤 앱에서 **다시 시도**를
+   클릭하세요.
+3. 게임 폴더를 지정합니다. 변환은 M1에서 약 **1시간 45분**이 걸립니다.
+
+- 캠페인이 먼저 약 45분 만에 변환되며, 바로 플레이할 수 있습니다.
+- Zombies와 멀티플레이어는 처음 선택할 때, 또는 백그라운드에서 변환됩니다.
+- 여유 공간이 8 GB 아래로 떨어지면 변환이 깔끔하게 멈추고, 나중에 멈춘 지점에서 재개됩니다.
+- 앱은 자체 변환 도구([scripts/make_toolchain.sh](scripts/make_toolchain.sh)로 빌드)를 내장하고 있으며 게임 파일은 들어 있지 않습니다.
+
+**업데이트**
+
+- 하루에 한 번 앱이 새 릴리스를 확인하고 설치를 제안합니다.
+- **설치, 이 버전 유지**를 선택하면 현재 앱이 새 앱 옆에 남으므로 되돌아갈 수 있습니다.
+- 업데이트는 바뀐 부분만 다시 처리합니다. 런타임 수정은 M1에서 약 3분이 걸립니다.
+
+**macOS 14 또는 15: 터미널에서**, Homebrew를 사용한 뒤 위와 같이 `Black Ops II.app`을 엽니다.
 
 ```bash
 git clone https://github.com/adrbn/bo2-mac.git && cd bo2-mac
@@ -279,22 +295,20 @@ pip3 install capstone
 scripts/make_app.sh --from-source
 ```
 
-`Black Ops II.app`을 열고 게임 폴더를 지정한 뒤 변환하게 두세요. M1에서 약 1시간 45분이 걸리며, 캠페인이 먼저 약 45분입니다. 캠페인은
-변환되는 즉시 플레이할 수 있습니다. 그때 플레이하세요. Zombies와 멀티플레이어는 게임 메뉴에서 처음 선택할 때 변환됩니다. 그렇지 않으면
-변환은 세 모드 모두에 대해 계속됩니다. 디스크 여유 공간이
-8 GB 아래로 떨어지면 변환이 깔끔하게 멈추고 멈춘 지점에서 재개됩니다.
+업데이트하거나 변환이 멈췄을 때는 같은 폴더에서 `git pull && scripts/make_app.sh --from-source`를 실행하세요.
+이미 변환된 것은 유지됩니다. 그래도 실패하면 로그가 가리키는 파일을 첨부해 이슈를 열어 주세요.
 
-**터미널에서 업데이트할 때, 또는 변환이 멈췄을 때.** 저장소 폴더에서 `git pull && scripts/make_app.sh --from-source`를 실행하세요.
-이미 변환된 것은 유지되고 변환이 재개됩니다. 그래도 실패하면 로그가 가리키는 파일을 첨부해 이슈를 열어 주세요.
+<a name="your-game-files"></a>
+**게임 파일**
 
-변환기는 정확한 Steam 빌드만 받아들이며 SHA-256으로 확인합니다. Steam 실행 파일은 Valve의
-SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거하는 방법을 제공하지 않습니다**. 변환기는 복호화된 이미지 세 개가
-`~/.bo2-native/steam/`에 있기를 기대합니다(`t6sp.exe.unpacked.exe`, `t6mp.exe.unpacked.exe`, `t6zm.exe.unpacked.exe`). 구매한 사본으로
-직접, 원하는 별도의 도구로 만드세요. 제거해야 하는 것은 래퍼뿐이며, 위의 파일 이름과 SHA-256 검사를 보면 파일이 올바른지
-즉시 알 수 있습니다. 이 파일들을 절대 공유하지 마세요.
-
-**DLC.** 런처는 Windows에서 게임이 하는 것과 똑같이 Steam 클라이언트에 계정이 어떤 DLC를 보유하는지 물어봅니다. DLC 맵은
-보유하고 있고 그 파일이 게임 폴더에 있을 때 플레이할 수 있습니다.
+- 정확한 Steam 빌드만 받아들이며, SHA-256으로 확인합니다.
+- Steam 실행 파일은 Valve의 SteamStub 래퍼로 암호화되어 있고, **이 저장소는 그것을 제거하는 방법을 제공하지 않습니다**.
+  복호화된 이미지 세 개는 구매한 사본으로 직접, 원하는 별도의 도구로 만드세요.
+- 그 파일들을 `~/.bo2-native/steam/`에 `t6sp.exe.unpacked.exe`, `t6mp.exe.unpacked.exe`, `t6zm.exe.unpacked.exe`로
+  넣으세요. SHA-256 검사를 보면 파일이 올바른지 즉시 알 수 있습니다.
+- 이 파일들을 절대 공유하지 마세요.
+- **DLC:** 런처는 Windows에서 게임이 하는 것처럼 Steam에 계정이 어떤 DLC를 보유하는지 물어봅니다. DLC 맵은
+  보유하고 있고 그 파일이 게임 폴더에 있을 때 플레이할 수 있습니다.
 
 <a name="limits"></a>
 
@@ -303,15 +317,13 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
   <img src="docs/assets/art/ko/title-limits-dark.svg" alt="한계" height="76">
 </picture>
 
-- **온라인 플레이 없음.** 멀티플레이어와 Zombies는 당신의 Mac에 있는 응답기를 상대로 실행됩니다. LAN이나 Tailscale로 함께 플레이하는 것은 실험적입니다([설치](#install) 참조). League Play는 거부됩니다.
+- **온라인 플레이 없음.** 멀티플레이어와 Zombies는 당신의 Mac에 있는 응답기를 상대로 실행됩니다. LAN이나 Tailscale로 함께 플레이하는 것은 실험적입니다([함께 플레이](#play-together) 참조). League Play는 거부됩니다.
 - **매치 규칙은 우리 것입니다.** 클린룸에서 작성되었으며([방법론](#method) 참조), 일부 동작은 원본과 다를 수
   있습니다.
 - **발열.** 장시간 세션 동안 Mac이 매우 뜨거워집니다(M1에서 111~116 °C 보고). 전원을 연결하고 플레이하세요. 배터리에서는
   macOS가 게임을 크게 제한합니다. 전원 연결은 속도 저하를 피하게 해 줄 뿐 발열을 막지는 못합니다.
-- **각 맵의 첫 게임.** Zombies와 멀티플레이어에서는 맵이 로드되는 동안 셰이더가 Metal용으로 번역되므로
-  첫 로딩이 더 길고 첫 1분 동안은 약간의 히치가 남을 수 있습니다. 캠페인에서는 셰이더가
-  처음 나타날 때 번역되므로 로딩 시네마틱은 부드럽지만 어떤 장소를 처음 지날 때 히치가 있을 수 있습니다. 모든 것이
-  캐시되므로 다음부터는 빠르게 로드되고 부드럽게 실행됩니다.
+- **각 맵의 첫 게임.** 셰이더는 처음 쓰일 때 Metal용으로 번역되므로 첫 로딩이 더 길고 첫 1분 동안은 히치가 있을 수
+  있습니다. 모든 것이 캐시되므로 다음부터는 빠르게 로드되고 부드럽게 실행됩니다.
 - **해상도.** 게임은 1920×1080으로 렌더링하며, 1280×720 창 또는 전체 화면(⌘F)으로 표시합니다.
 - **다른 Mac.** 측정된 것은 M1 한 대뿐입니다. M2 Pro에서도 변환과 실행이 되었지만(첫 외부 보고), 다른 Mac에 대한
   수치는 주장하지 않습니다.

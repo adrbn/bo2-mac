@@ -35,21 +35,26 @@
   <img src="docs/assets/art/zh/steps-dark.svg" alt="1，下载应用。2，指向 Steam。3，开玩。" width="100%">
 </picture>
 
-1. 从[发布页面](https://github.com/adrbn/bo2-mac/releases)下载 `Black Ops II.app` 并打开：macOS 26 或更高版本，
-   无需终端。在 macOS 14 和 15 上，请[从终端构建](#install)。
-2. 把它指向你的 Steam 游戏文件夹。它会在你的 Mac 上转换游戏：在 M1 上约 1 小时 45 分，先转换战役，约 45 分钟。
-3. 开玩。应用每天查找一次新版本并自动更新，只重做发生变化的部分。
+1. 从[发布页面](https://github.com/adrbn/bo2-mac/releases)下载 `Black Ops II.app` 并打开（macOS 26 或更高版本；在 14 和 15 上，
+   请[从终端构建](#install)）。
+2. 把它指向你的 Steam 游戏文件夹。它会在你的 Mac 上转换游戏：在 M1 上约 1 小时 45 分，先转换战役。
+3. 开玩。应用会自动更新。
 
 <a name="play-together"></a>
 <img src="docs/assets/art/zh/together.svg" alt="一起玩。一个代码，好友即刻加入。同一网络，或通过 Tailscale 随处连接。" width="100%">
 
-**通过局域网或 Tailscale。** 多人模式和 Zombies，从游戏自己的菜单进行。主机打开 **CUSTOM GAMES** 并开启
-**LAN GAME**：该行会显示一个类似 `NG8A-9TB8` 的代码；如果这台 Mac 在 [Tailscale](https://tailscale.com) 上，
-**TAILSCALE** 一行会显示第二个代码。其他人选择 **JOIN LAN GAME** 并输入代码。没有任何数据发往互联网，而且在主机开启之前，
-LAN GAME 一直是关闭的。尚未在两台 Mac 之间测试：欢迎告诉我们结果。
+**通过局域网或 Tailscale**，在多人模式和 Zombies 中，从游戏自己的菜单进行：
 
-**在一台 Mac 上。** 接上第二个手柄，在 Zombies 大厅中按它的 Start 或 A：玩家 2 在屏幕下半部分加入，就像在主机上一样
-（在 M1 上约 28 fps）。两者都是实验性的。
+1. 主机打开 **CUSTOM GAMES** 并开启 **LAN GAME**。会出现一个类似 `NG8A-9TB8` 的代码。如果在
+   [Tailscale](https://tailscale.com) 上，**TAILSCALE** 一行会显示第二个代码。
+2. 其他人选择 **JOIN LAN GAME** 并输入代码。
+
+没有任何数据发往互联网，而且在主机开启之前，LAN GAME 一直是关闭的。尚未在两台 Mac 之间测试：欢迎告诉我们结果。
+
+**在一台 Mac 上**，在 Zombies 中：接上第二个手柄，在大厅中按它的 Start 或 A。玩家 2 在屏幕下半部分加入
+（在 M1 上约 28 fps）。
+
+两者都是实验性的。
 
 <img src="docs/assets/art/zh/stats.svg" alt="150,000 个函数被翻译。0 行 Wine 代码。1 个原生进程。" width="100%">
 
@@ -67,21 +72,21 @@ LAN GAME 一直是关闭的。尚未在两台 Mac 之间测试：欢迎告诉我
   <img src="docs/assets/art/zh/how-dark.svg" alt="检查、提升、折叠、运行时、线程" width="100%">
 </picture>
 
-bo2-mac 接收 Black Ops II 的三个可执行文件，即战役（`t6sp.exe`）、Zombies（`t6zm.exe`）和
-多人模式（`t6mp.exe`），并提前将它们的 x86 机器码转换为 ARM64 机器码。
-[Remill](https://github.com/lifting-bits/remill) 把每个函数提升为 LLVM IR，一连串我们自己的 pass 重写
-这份 IR，然后结果与一个手写的 Win32 运行时链接在一起，其中的 Direct3D 11 由 Metal 绘制。这里没有
-Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个可执行文件中共有约 150,000 个函数被翻译。只有版权保护所隐藏的
-那些短代码序列，以及翻译所遗漏的任何代码，才在一个小型 x86 解释器中运行，因此漏洞被设计为损失速度而不是让游戏崩溃。
+- **提前翻译。** 三个可执行文件（战役、Zombies、多人模式）在你的 Mac 上从 x86 机器码转换为 ARM64 机器码，
+  共约 150,000 个函数。
+- **方法。** [Remill](https://github.com/lifting-bits/remill) 把每个函数提升为 LLVM IR，我们自己的 pass 让它变快，
+  再由一个手写的 Win32 运行时来运行。Direct3D 11 由 Metal 绘制。
+- **原生。** 没有 Wine，没有 JIT，也没有虚拟机：一个 Mac 进程。
+- **安全网。** 只有版权保护所隐藏的短代码序列，以及翻译遗漏的任何代码，才在一个小型 x86 解释器中运行。
+  漏洞只损失速度，不会让游戏崩溃。
 
-Black Ops II 从未登陆过 Mac，而在 Apple Silicon 上此前也谈不上真正可玩。
-[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) 将其列为在
-CrossOver 下无法游玩，在 Rosetta 2 下不受支持。剩下的只有 Parallels 中的 Windows ARM 虚拟机，据报告，
-表现从 M1 Max 上对局中的每秒 1 帧，到 M3 和 M4 上的 60–80 帧不等
-（[MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)）。在这里，游戏在启动之前就一次性
-翻译成原生 ARM64 应用：在入门款 M1 上达到每秒 60 帧，无需 Windows，也无需虚拟机。原生
-也意味着它可以像任何 Mac 应用一样被修复和扩展：PC 版从未有过的分屏，
-已作为 Zombies 中的实验性选项提供。
+**为什么**
+
+- Black Ops II 从未登陆过 Mac。
+- 在 CrossOver 下无法游玩，在 Rosetta 2 下不受支持（[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II)）。
+- 在 Parallels 虚拟机中，据报告表现从 M1 Max 上的 1 fps 到 M3 和 M4 上的 60–80 不等
+  （[MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)）。
+- 在这里：入门款 M1 上 60 fps，而且它可以像任何 Mac 应用一样扩展：比如 PC 版从未有过的 Zombies 分屏。
 
 <details>
 <summary><b>五个步骤详解</b>、版权保护，以及为什么不用 Wine</summary>
@@ -253,17 +258,30 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
   <img src="docs/assets/art/zh/title-install-dark.svg" alt="安装" height="76">
 </picture>
 
-你需要一台 Apple silicon 的 Mac，至少 **20 GB 可用空间**（转换峰值约 10 GB，保留约 4 GB），以及
-已登录到拥有该游戏的账户的 Mac 版 Steam。
+**你需要**
 
-**macOS 26 或更高版本：无需终端。** 从[发布页面](https://github.com/adrbn/bo2-mac/releases)下载 `Black Ops II.app`
-并打开它。它自带翻译工具（LLVM 17、Remill、Unicorn、libvpx、HLSLcc、capstone，由
-[scripts/make_toolchain.sh](scripts/make_toolchain.sh) 构建），不含任何游戏文件。首次运行时，macOS 会提示安装
-Apple 免费的命令行工具：点击「安装」，然后在应用窗口中点击「重试」。
-每天启动时一次，应用会查找新版本并提示安装。「安装，保留此版本」会把
-当前应用保留在旁边，并以其版本号重命名，因此打开那个应用即可回退。更新会保留已经转换好的内容，只重做其改动涉及的部分：修复运行时后，在 M1 上约 3 分钟即可重新链接三种模式。
+- 一台有 **20 GB 可用空间** 的 Apple silicon Mac（转换峰值约 10 GB，保留约 4 GB）。
+- Mac 版 Steam，已登录到拥有该游戏的账户。
+- 去掉 Valve 包装器的三个游戏可执行文件（见下文的[你的游戏文件](#your-game-files)）。
 
-**macOS 14 或 15：从终端安装**，使用 Homebrew：
+**macOS 26 或更高版本：无需终端**
+
+1. 从[发布页面](https://github.com/adrbn/bo2-mac/releases)下载 `Black Ops II.app` 并打开它。
+2. 首次运行时，macOS 会提示安装 Apple 免费的命令行工具：点击**安装**，然后在应用中点击**重试**。
+3. 指向你的游戏文件夹。在 M1 上转换约需 **1 小时 45 分**。
+
+- 先转换战役，约 45 分钟，转换完即可游玩。
+- Zombies 和多人模式会在你首次选择它们时转换，或在后台转换。
+- 可用空间低于 8 GB 时，转换会干净地停止，之后在中断处继续。
+- 应用自带翻译工具（由 [scripts/make_toolchain.sh](scripts/make_toolchain.sh) 构建），不含任何游戏文件。
+
+**更新**
+
+- 应用每天查找一次新版本并提示安装。
+- **安装，保留此版本** 会把当前应用保留在新版本旁边，方便回退。
+- 更新只重做发生变化的部分：修复运行时后，在 M1 上约需 3 分钟。
+
+**macOS 14 或 15：从终端安装**，使用 Homebrew，然后像上面一样打开 `Black Ops II.app`：
 
 ```bash
 git clone https://github.com/adrbn/bo2-mac.git && cd bo2-mac
@@ -272,21 +290,20 @@ pip3 install capstone
 scripts/make_app.sh --from-source
 ```
 
-打开 `Black Ops II.app`，指向你的游戏文件夹并让它转换：在 M1 上约 1 小时 45 分，先转换战役，约 45 分钟。战役在
-转换完成后即可游玩：那时就可以玩，而 Zombies 和多人模式会在你首次于游戏菜单中选择它们时进行转换。否则转换会继续处理这三种模式。如果磁盘可用空间低于
-8 GB，转换会干净地停止，并在中断处继续。
+要更新，或转换中途停止时：在同一文件夹中运行 `git pull && scripts/make_app.sh --from-source`。已转换的部分会被保留。
+如果仍然失败，请附上它所指出的日志提交一个 issue。
 
-**从终端更新，或转换中途停止时。** 在仓库文件夹中运行 `git pull && scripts/make_app.sh --from-source`：
-已转换的部分会被保留，转换会继续。如果仍然失败，请附上它所指出的日志提交一个 issue。
+<a name="your-game-files"></a>
+**你的游戏文件**
 
-转换器只接受确切的 Steam 版本，通过 SHA-256 校验。Steam 的可执行文件由 Valve 的
-SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转换器期望在 `~/.bo2-native/steam/` 中找到三个已解密的
-镜像（`t6sp.exe.unpacked.exe`、`t6mp.exe.unpacked.exe`、`t6zm.exe.unpacked.exe`）。你需要
-自己用你所购买的副本，借助你自行选择的另一个工具来制作它们。只需去掉包装器：上面的文件名
-和 SHA-256 校验会立刻告诉你一个文件是否正确。切勿分享这些文件。
-
-**DLC。** 启动器会询问你的 Steam 客户端你的账户拥有哪些 DLC，与游戏在 Windows 上的做法完全一致。当你拥有某张 DLC 地图
-且其文件位于你的游戏文件夹中时，该地图即可游玩。
+- 只接受确切的 Steam 版本，通过 SHA-256 校验。
+- Steam 的可执行文件由 Valve 的 SteamStub 包装器加密，**本仓库不提供任何移除它的方法**。请用你所购买的副本，
+  借助你自行选择的另一个工具，自己制作三个已解密的镜像。
+- 把它们放在 `~/.bo2-native/steam/` 中，命名为 `t6sp.exe.unpacked.exe`、`t6mp.exe.unpacked.exe` 和
+  `t6zm.exe.unpacked.exe`。SHA-256 校验会立刻告诉你一个文件是否正确。
+- 切勿分享这些文件。
+- **DLC：** 启动器会询问 Steam 你的账户拥有哪些 DLC，与游戏在 Windows 上的做法一致。当你拥有某张 DLC 地图
+  且其文件位于你的游戏文件夹中时，该地图即可游玩。
 
 <a name="limits"></a>
 
@@ -295,14 +312,12 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
   <img src="docs/assets/art/zh/title-limits-dark.svg" alt="局限" height="76">
 </picture>
 
-- **没有在线游玩。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。通过局域网或 Tailscale 一起玩是实验性的（参见[安装](#install)）。League Play 被拒绝。
+- **没有在线游玩。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。通过局域网或 Tailscale 一起玩是实验性的（参见[一起玩](#play-together)）。League Play 被拒绝。
 - **对局规则是我们自己的。** 在净室中编写（参见[方法](#method)）；行为在某些地方可能与原版
   不同。
 - **发热。** 长时间游玩时 Mac 会非常烫（M1 上报告 111–116 °C）。请接通电源游玩：使用电池时，
   macOS 会严重限制游戏的性能。接通电源可以避免降速，但不能避免发热。
-- **每张地图的首局游戏。** 在 Zombies 和多人模式中，着色器在地图加载时为 Metal 翻译，因此
-  首次加载更长，第一分钟仍可能出现轻微卡顿。在战役中，它们在
-  首次出现时翻译，所以加载过场动画保持流畅，而首次经过某个地点时可能会卡顿。一切
+- **每张地图的首局游戏。** 着色器在首次使用时为 Metal 翻译，因此首次加载更长，第一分钟可能会卡顿。一切
   都会被缓存：下一次，加载很快，运行也很流畅。
 - **分辨率。** 游戏以 1920×1080 渲染，显示在 1280×720 的窗口中或全屏（⌘F）。
 - **其他 Mac。** 只测量过一台 M1。它在 M2 Pro 上也能转换并运行（首份外部报告），但我们不声称其他 Mac 上的任何数字。
