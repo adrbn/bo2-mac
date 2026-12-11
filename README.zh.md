@@ -8,7 +8,7 @@
 # bo2-mac
 
 **《Call of Duty: Black Ops II》，从 32 位 x86 Windows 静态重编译为原生 ARM64 macOS。**<br>
-战役、Zombies 以及对战机器人的多人模式，使用你自己的 Steam 正版副本，在你的 Mac 上构建。
+战役、Zombies 和多人模式，可对战机器人，也可通过局域网一起玩，使用你自己的 Steam 正版副本，在你的 Mac 上构建。
 
 <a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <b>中文</b>
 
@@ -71,7 +71,8 @@ Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个
 直至片尾字幕。Zombies 通过游戏自带的菜单单人游玩 **六张地图**，帧率为 **57–60**。
 多人模式通过其真实菜单对战机器人，十一种游戏模式，帧率 **53–60**。一个应用，
 `Black Ops II.app`，打开战役，而每个菜单中的 CAMPAIGN / ZOMBIES / MULTIPLAYER 条目会切换到
-另外的游戏。
+另外的游戏。多人模式和 Zombies 也可以通过局域网或 Tailscale 一起玩，用一个代码从游戏自己的菜单中加入
+（实验性：已在同一台 Mac 上用两个副本测试）。
 
 除了你自己，不会从任何人那里下载任何东西：转换器读取你所购买副本的可执行文件，逐字节
 检查，并在你的机器上构建应用。
@@ -85,6 +86,7 @@ Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个
 | 战役 | **51–60 fps** | 每个任务都能加载并衔接至片尾字幕；并非所有任务都完整玩过 |
 | Zombies | **57–60 fps**（Die Rise 43–58） | TranZit、Mob of the Dead、Nuketown、Origins、Buried、Die Rise，单人，通过真实菜单 |
 | 对战机器人的多人模式 | **53–60 fps** | 通过真实菜单的十一种游戏模式：完整一局、计分板、返回大厅 |
+| 一起玩（局域网、Tailscale） | **2 名玩家** | 同一台 Mac 上的两个副本：在 JOIN LAN GAME 中输入的代码、主机的大厅、完整一局 Nuketown、一局 TranZit；尚未在两台 Mac 之间测试 |
 | 游戏世界与真实时间 | **≈ 1.0×** | 游戏自身的服务器时钟与墙上时间对比 |
 | 在玩家 Mac 上的转换 | M1 上 **约 1 小时 45 分**（仅战役：约 45 分钟） | 战役转换完成后即可游玩；Zombies 和多人模式随后跟进 |
 | 磁盘 | 峰值约 **10 GB**，保留约 **4 GB** | 转换完成后，只保留链接好的二进制文件 |
@@ -100,10 +102,10 @@ Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个
 各任务依次加载并衔接。Strike Force 任务一点击即可开始。</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
 六张地图，单人：主菜单、大厅、对局、Game Over、计分板，然后在同一进程中开始另一局。
-如果你的 Steam 账户拥有 DLC 地图，也可以游玩。双人分屏为实验性功能。</td>
+如果你的 Steam 账户拥有 DLC 地图，也可以游玩。双人分屏和局域网合作为实验性功能。</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="多人模式" width="100%"><br>
 通过真实菜单对战机器人的自定义游戏：CHOOSE CLASS、HUD、完整一局、计分板
-并返回大厅。对局规则是本项目自己的脚本。</td>
+并返回大厅。其他玩家用代码通过局域网加入。对局规则是本项目自己的脚本。</td>
 </tr>
 </table>
 
@@ -145,7 +147,7 @@ Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个
 
 **在线服务由本地应答。** Zombies 和多人模式期待 Demonware；一个根据
 游戏自身请求编写的应答器（[dw_local.cpp](runtime/win32/dw_local.cpp)）在你的 Mac 上应答大厅、存储和票据。
-没有任何数据离开这台机器。
+没有任何数据离开这台机器，只有一台主机开启 LAN GAME 之后，游戏自身在玩家各自 Mac 之间的流量除外。
 
 <details>
 <summary>为什么不用 Wine、CrossOver、DXVK 或 DXMT？</summary>
@@ -252,7 +254,7 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
 
 ## 局限
 
-- **仅限本地。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。没有在线游玩，也没有局域网联机。League Play 被拒绝。
+- **没有在线游玩。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。通过局域网或 Tailscale 一起玩是实验性的（参见[安装](#安装)）。League Play 被拒绝。
 - **对局规则是我们自己的。** 在净室中编写（参见[方法](#方法)）；行为在某些地方可能与原版
   不同。
 - **发热。** 长时间游玩时 Mac 会非常烫（M1 上报告 111–116 °C）。请接通电源游玩：使用电池时，
@@ -264,7 +266,7 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
 - **窗口。** 游戏在 1280×720 的窗口中运行。
 - **其他 Mac。** 只测量过一台 M1。M2、M3 和 M4 应该更快，但我们不声称任何数字。
 - **战役。** 每个任务都能加载并衔接；并非每个都完整玩过。
-- **Zombies。** 没有在线或局域网合作，因此无法游玩 Grief 和 Turned。双人本地分屏
+- **Zombies。** 通过局域网或 Tailscale 的合作是实验性的；Grief 和 Turned 尚未尝试。双人本地分屏
   是实验性的：第 1 回合开始时玩家 2 才会出现。
 - **macOS 音频。** 当系统的 `coreaudiod` 状态不正常时，战役会卡在它的第一段视频上。请检查
   `afplay -t 1 /System/Library/Sounds/Tink.aiff` 是否耗时约 1 秒；重启 Mac 可以解决。
@@ -300,6 +302,14 @@ scripts/make_app.sh --from-source
 在这个手柄上按 B，或拔掉它，玩家 2 就会退出。玩家 1 玩上半屏，玩家 2 玩下半屏；比赛开始时画面分割，玩家 2 在第 1 回合开始时出现。
 没有人加入时，游戏仍为单人全屏。无需勾选任何选项。
 
+**通过局域网或 Tailscale 一起玩（实验性）。** 多人模式和 Zombies，从游戏自己的菜单进行。主机
+打开 **CUSTOM GAMES** 并开启 **LAN GAME**：该行会显示一个类似 `NG8A-9TB8` 的代码；如果这台 Mac 在
+[Tailscale](https://tailscale.com) 上，**TAILSCALE** 一行会显示第二个代码。其他人在自己的 MULTIPLAYER 或
+ZOMBIES 菜单中选择 **JOIN LAN GAME** 并输入代码：同一网络内用局域网代码，主机 tailnet 内的任何地方用
+Tailscale 代码。代码就是主机的地址，因此中间不需要任何东西。LAN GAME 在主机开启之前一直是关闭的，
+开启后会被记住；关闭期间，网络上的任何东西都无法访问游戏。macOS 会询问一次游戏是否可以使用本地网络：
+请允许。没有任何数据发往互联网。已在同一台 Mac 上用两个副本测试，包括 Tailscale；尚未在两台 Mac 之间测试。
+
 **更新，或转换中途停止时。** 在仓库文件夹中运行 `git pull && scripts/make_app.sh --from-source`：
 已转换的部分会被保留，转换会继续。更新只会重做其改动所涉及的部分：对运行时的
 修复会在 M1 上约 3 分钟内重新链接三种模式，而不是重新转换。如果仍然失败，
@@ -325,7 +335,7 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
 | [runtime/match_rules/](runtime/match_rules/) | 多人模式和 Zombies 的净室对局规则 |
 | [tools/](tools/) | 提升驱动、编目、IR pass、反汇编与分析工具 |
 | [tools/remill-patches/](tools/remill-patches/) | 叠加在 Remill v6.0.1 之上的补丁 |
-| [scripts/](scripts/) | `make_app.sh`、Steam 安装器与转换器、启动器 |
+| [scripts/](scripts/) | `make_app.sh`、Steam 安装器与转换器、启动器；[scripts/lua/](scripts/lua/)，用于一起玩的菜单条目 |
 | [third_party/HLSLcc](third_party/HLSLcc) | DXBC 到 Metal 的着色器翻译 |
 | [docs/](docs/) | 预发布状态、工具链 |
 
@@ -358,8 +368,9 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
    120 Hz 屏幕的高于 60 的帧率。
 7. **手柄**：振动与辅助瞄准。
 8. **一起玩**：Zombies 中的本地分屏（PC 版从未有过）是实验性的（一个游戏，
-   两名玩家，上下两半屏幕，在 M1 上约 28 fps），应用菜单中有开关。下一步：为 Zombies 合作、
-   Grief 和 Turned 提供真正的 UDP 套接字，以及局域网多人模式。之后：在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
+   两名玩家，上下两半屏幕，在 M1 上约 28 fps），应用菜单中有开关。通过局域网或 Tailscale 的多人模式和
+   Zombies 合作，已能在同一台 Mac 上的两个副本之间运行，用一个代码从游戏自己的菜单加入。下一步：
+   两台 Mac，然后是 Grief 和 Turned。之后：在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
 9. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac（M3 及更新机型）上用光线追踪实现的阴影和环境光遮蔽。
 
 <img src="docs/assets/rule-11.svg" alt="" width="100%">
@@ -377,6 +388,7 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
   移除 Valve 的 SteamStub 包装器。
 - 游戏所期待的在线服务由一个根据游戏自身请求编写的本地应答器应答：不会联系任何
   Activision 服务器，没有在线游玩，并且游戏所有权仍由玩家的 Steam 检查。
+  一起玩时，流量直接在玩家的 Mac 之间通过他们的网络或 Tailscale 传输，不涉及任何服务器。
   对局规则是在净室中编写的。
 - 此处编写的代码以 GPL-3.0 许可（[LICENSE](LICENSE)）。
 - Unicorn（GPL-2.0）绝不会在分发的二进制文件中与 GPL-3.0 代码结合。应用携带 Unicorn 未经修改的
@@ -391,6 +403,8 @@ Microsoft 或 Valve 没有隶属关系，也未获得其认可或赞助。要游
 
 ## 相关项目
 
+- **Switch 和 Windows 上的 Black Ops II**：AlvaroEPena 的 [bo2-360-nx](https://github.com/AlvaroEPena/bo2-360-nx)，通过静态重编译实现的 Xbox 360 版本。它的
+  加入代码以及向游戏菜单添加条目的方式，为这里的 JOIN LAN GAME 指明了方向。
 - **Apple Silicon 上的 Black Ops III**：mawlicious 的 [bo3mac](https://github.com/mawlicious/bo3mac)，受 bo2-mac 启发。这是一个独立项目，与本项目无关，此处未测试。
 
 ## Star History

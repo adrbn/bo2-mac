@@ -8,7 +8,7 @@
 # bo2-mac
 
 **Call of Duty: Black Ops II를 32비트 x86 Windows에서 네이티브 ARM64 macOS로 정적 재컴파일.**<br>
-캠페인, Zombies, 봇과의 멀티플레이어를 본인의 Steam 사본으로 Mac에서 직접 빌드합니다.
+캠페인, Zombies, 멀티플레이어를 봇과 또는 LAN으로 함께, 본인의 Steam 사본으로 Mac에서 직접 빌드합니다.
 
 <a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b> · <a href="README.zh.md">中文</a>
 
@@ -71,7 +71,8 @@ bo2-mac은 Black Ops II의 실행 파일 세 개, 즉 캠페인(`t6sp.exe`), Zom
 Apple M1에서 캠페인은 **초당 51~60프레임**으로 실행되며, 모든 미션이 로드되고 다음 미션으로 넘어가 엔딩 크레딧까지
 이어집니다. Zombies는 게임 자체 메뉴를 통해 **여섯 개 맵**에서 솔로로 **57~60**에 플레이됩니다.
 멀티플레이어는 실제 메뉴를 통해 열한 가지 게임 모드에서 봇과 **53~60**으로 플레이됩니다. 앱 하나,
-`Black Ops II.app`이 캠페인을 열고, 각 메뉴의 CAMPAIGN / ZOMBIES / MULTIPLAYER 항목이 다른 게임으로 전환합니다.
+`Black Ops II.app`이 캠페인을 열고, 각 메뉴의 CAMPAIGN / ZOMBIES / MULTIPLAYER 항목이 다른 게임으로 전환합니다. 멀티플레이어와 Zombies는 LAN이나 Tailscale로 함께 플레이할 수도 있으며,
+게임 자체 메뉴에서 코드로 참가합니다(실험적: 한 대의 Mac에서 사본 두 개로 테스트함).
 
 당신 외에는 누구에게서도 아무것도 내려받지 않습니다. 변환기는 당신이 구매한 사본의 실행 파일을 읽고, 바이트 단위로
 검사한 뒤, 당신의 기기에서 앱을 빌드합니다.
@@ -85,6 +86,7 @@ Apple M1에서 캠페인은 **초당 51~60프레임**으로 실행되며, 모든
 | 캠페인 | **51–60 fps** | 모든 미션이 로드되어 엔딩 크레딧까지 이어짐. 전부를 처음부터 끝까지 플레이해 본 것은 아님 |
 | Zombies | **57–60 fps** (Die Rise 43–58) | TranZit, Mob of the Dead, Nuketown, Origins, Buried, Die Rise, 솔로, 실제 메뉴를 통해 |
 | 봇과의 멀티플레이어 | **53–60 fps** | 실제 메뉴를 통한 열한 가지 게임 모드: 한 라운드 전체, 스코어보드, 로비 복귀 |
+| 함께 플레이 (LAN, Tailscale) | **2명** | 한 대의 Mac에서 사본 두 개: JOIN LAN GAME에 입력한 코드, 호스트의 로비, Nuketown 한 라운드 전체, TranZit 한 판. 아직 두 대의 Mac 사이는 아님 |
 | 실제 시간 대비 게임 세계 | **≈ 1.0×** | 게임 자체 서버 시계 대 실제 경과 시간 |
 | 플레이어의 Mac에서의 변환 | M1에서 **약 1시간 45분** (캠페인만: 약 45분) | 캠페인은 변환되는 즉시 플레이 가능하며 Zombies와 멀티플레이어가 뒤따름 |
 | 디스크 | 최대 약 **10 GB**, 약 **4 GB** 유지 | 변환 후에는 링크된 바이너리만 남음 |
@@ -100,10 +102,10 @@ Apple M1에서 캠페인은 **초당 51~60프레임**으로 실행되며, 모든
 다음 미션으로 넘어갑니다. Strike Force 미션은 클릭 한 번으로 시작합니다.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
 여섯 개 맵, 솔로: 메인 메뉴, 로비, 매치, Game Over, 스코어보드, 그리고 같은 프로세스에서 또 다른 매치.
-DLC 맵은 Steam 계정이 보유하고 있으면 플레이할 수 있습니다. 2인 분할 화면은 실험적입니다.</td>
+DLC 맵은 Steam 계정이 보유하고 있으면 플레이할 수 있습니다. 2인 분할 화면과 LAN 협동은 실험적입니다.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="멀티플레이어" width="100%"><br>
 실제 메뉴에서 시작하는 봇 상대 Custom Games: CHOOSE CLASS, HUD, 한 라운드 전체, 스코어보드,
-그리고 로비 복귀. 매치 규칙은 이 프로젝트 자체의 스크립트입니다.</td>
+그리고 로비 복귀. 다른 플레이어는 코드로 LAN을 통해 참가합니다. 매치 규칙은 이 프로젝트 자체의 스크립트입니다.</td>
 </tr>
 </table>
 
@@ -143,7 +145,7 @@ DLC 맵은 Steam 계정이 보유하고 있으면 플레이할 수 있습니다.
 
 **온라인 서비스는 로컬에서 응답합니다.** Zombies와 멀티플레이어는 Demonware를 기대합니다. 게임 자체의 요청을 바탕으로 작성한
 응답기([dw_local.cpp](runtime/win32/dw_local.cpp))가 로비, 스토리지, 티켓을 당신의 Mac에서 처리합니다.
-기기 밖으로 나가는 것은 없습니다.
+기기 밖으로 나가는 것은 없습니다. 다만 호스트가 LAN GAME을 켠 뒤에는 플레이어들의 Mac 사이에서 게임 자체의 트래픽이 오갑니다.
 
 <details>
 <summary>왜 Wine, CrossOver, DXVK, DXMT가 아닌가?</summary>
@@ -252,7 +254,7 @@ macOS에 전달하자 한 번의 실행에서 짧은 오디오 버퍼가 908~187
 
 ## 한계
 
-- **로컬 전용.** 멀티플레이어와 Zombies는 당신의 Mac에 있는 응답기를 상대로 실행됩니다. 온라인 플레이도 LAN도 없습니다. League Play는 거부됩니다.
+- **온라인 플레이 없음.** 멀티플레이어와 Zombies는 당신의 Mac에 있는 응답기를 상대로 실행됩니다. LAN이나 Tailscale로 함께 플레이하는 것은 실험적입니다([설치](#설치) 참조). League Play는 거부됩니다.
 - **매치 규칙은 우리 것입니다.** 클린룸에서 작성되었으며([방법론](#방법론) 참조), 일부 동작은 원본과 다를 수
   있습니다.
 - **발열.** 장시간 세션 동안 Mac이 매우 뜨거워집니다(M1에서 111~116 °C 보고). 전원을 연결하고 플레이하세요. 배터리에서는
@@ -264,7 +266,7 @@ macOS에 전달하자 한 번의 실행에서 짧은 오디오 버퍼가 908~187
 - **창.** 게임은 1280×720 창에서 실행됩니다.
 - **다른 Mac.** 측정된 것은 M1 한 대뿐입니다. M2, M3, M4는 더 빠를 것으로 보이나 수치는 주장하지 않습니다.
 - **캠페인.** 모든 미션이 로드되고 이어지지만, 전부를 처음부터 끝까지 플레이해 본 것은 아닙니다.
-- **Zombies.** 온라인이나 LAN 협동이 없어 Grief와 Turned는 플레이할 수 없습니다. 2인 로컬 분할 화면은
+- **Zombies.** LAN이나 Tailscale 협동은 실험적이며 Grief와 Turned는 시도해 보지 않았습니다. 2인 로컬 분할 화면은
   실험적이며, 플레이어 2는 1라운드가 시작될 때 나타납니다.
 - **macOS 오디오.** 시스템의 `coreaudiod`가 비정상일 때 캠페인이 첫 영상에서 멈춥니다.
   `afplay -t 1 /System/Library/Sounds/Tink.aiff`가 약 1초 걸리는지 확인하세요. Mac을 재시작하면 해결됩니다.
@@ -302,6 +304,15 @@ scripts/make_app.sh --from-source
 플레이어 2는 아래쪽 절반을 플레이합니다. 화면은 경기가 시작될 때 나뉘고, 플레이어 2는 1라운드가 시작될 때 나타납니다.
 아무도 참가하지 않으면 게임은 1인 전체 화면으로 남습니다. 따로 선택할 항목은 없습니다.
 
+**LAN이나 Tailscale로 함께 플레이 (실험적).** 멀티플레이어와 Zombies를 게임 자체 메뉴에서 즐깁니다. 호스트가
+**CUSTOM GAMES**를 열고 **LAN GAME**을 켜면, 그 줄에 `NG8A-9TB8` 같은 코드가 표시되고, Mac이
+[Tailscale](https://tailscale.com)에 연결되어 있으면 **TAILSCALE** 줄에 두 번째 코드가 표시됩니다. 나머지 사람들은 MULTIPLAYER나
+ZOMBIES 메뉴에서 **JOIN LAN GAME**을 선택하고 코드를 입력합니다. 같은 네트워크에서는 LAN 코드를, 호스트의 tailnet
+안이라면 어디서든 Tailscale 코드를 씁니다. 코드는 호스트의 주소이므로 중간에 필요한 것은 없습니다. LAN GAME은 호스트가 켤 때까지
+꺼져 있고 그 뒤로는 기억됩니다. 꺼져 있는 동안에는 네트워크의 어떤 것도 게임에 닿을 수 없습니다. macOS가 게임이 로컬 네트워크를
+사용해도 되는지 한 번 묻습니다. 허용하세요. 인터넷으로는 아무것도 나가지 않습니다. 한 대의 Mac에서 사본 두 개로 Tailscale까지
+포함해 테스트했으며, 아직 두 대의 Mac 사이는 아닙니다.
+
 **업데이트, 또는 변환이 멈췄을 때.** 저장소 폴더에서 `git pull && scripts/make_app.sh --from-source`를 실행하세요.
 이미 변환된 것은 유지되고 변환이 재개됩니다. 업데이트는 변경 사항이 건드리는 부분만 다시 처리합니다. 런타임
 수정이라면 다시 변환하는 대신 M1에서 약 3분이면 세 모드를 다시 링크합니다. 그래도 실패하면
@@ -327,7 +338,7 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
 | [runtime/match_rules/](runtime/match_rules/) | 멀티플레이어와 Zombies를 위한 클린룸 매치 규칙 |
 | [tools/](tools/) | 리프트 드라이버, 목록화, IR 패스, 디스어셈블리 및 분석 도구 |
 | [tools/remill-patches/](tools/remill-patches/) | Remill v6.0.1 위에 얹은 패치들 |
-| [scripts/](scripts/) | `make_app.sh`, Steam 설치기와 변환기, 런처 |
+| [scripts/](scripts/) | `make_app.sh`, Steam 설치기와 변환기, 런처. [scripts/lua/](scripts/lua/), 함께 플레이하기 위한 메뉴 항목 |
 | [third_party/HLSLcc](third_party/HLSLcc) | DXBC에서 Metal로의 셰이더 번역 |
 | [docs/](docs/) | 프리릴리스 상태, 툴체인 |
 
@@ -359,8 +370,9 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
    서버 스레드가 병목입니다. 시작됨: 리버브는 세 모드 모두에서 네이티브로 실행되며 사운드 스레드 시간이 약 40 % 줄었습니다. 다음은 나머지 가장 뜨거운 함수들의 네이티브 재작성이고, 그다음은 120 Hz 화면을 위한 60 초과 프레임 레이트입니다.
 7. **컨트롤러**: 진동과 에임 어시스트.
 8. **함께**: PC 버전에는 없었던 Zombies의 로컬 분할 화면은 실험적이며(게임 하나,
-   플레이어 둘, 위아래 절반 화면, M1에서 약 28 fps), 앱 메뉴에 스위치가 있습니다. 다음: Zombies 협동, Grief와 Turned를 위한 실제 UDP 소켓,
-   그리고 LAN을 통한 멀티플레이어. 그다음: 커뮤니티 크로스플레이 서버에서의 온라인 플레이([#17](https://github.com/adrbn/bo2-mac/issues/17)).
+   플레이어 둘, 위아래 절반 화면, M1에서 약 28 fps), 앱 메뉴에 스위치가 있습니다. LAN이나 Tailscale을 통한 멀티플레이어와 Zombies
+   협동은 한 대의 Mac에서 사본 두 개 사이에서 동작하며, 게임 자체 메뉴에서 코드로 참가합니다. 다음: 두 대의 Mac,
+   그다음 Grief와 Turned. 그다음: 커뮤니티 크로스플레이 서버에서의 온라인 플레이([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 9. **나중에**: MetalFX, 프레임을 표시할 때의 포스트 프로세싱, 플레이어 본인의 사본에서 불러오는 교체 텍스처, 하드웨어 레이 트레이싱을 지원하는 Mac(M3 이후)에서의 레이 트레이싱 그림자와 앰비언트 오클루전.
 
 <img src="docs/assets/rule-11.svg" alt="" width="100%">
@@ -378,6 +390,7 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
   제거하는 방법을 제공하지 않습니다.
 - 게임이 기대하는 온라인 서비스는 게임 자체의 요청을 바탕으로 작성된 로컬 응답기가 처리합니다. Activision
   서버에는 접속하지 않으며, 온라인 플레이는 없고, 게임 소유 여부는 여전히 플레이어의 Steam이 확인합니다.
+  함께 플레이하는 통신은 플레이어들의 Mac 사이에서 네트워크나 Tailscale을 통해 직접 이루어지며, 서버는 관여하지 않습니다.
   매치 규칙은 클린룸에서 작성되었습니다.
 - 여기서 작성된 코드는 GPL-3.0([LICENSE](LICENSE))으로 라이선스됩니다.
 - Unicorn(GPL-2.0)은 배포되는 바이너리에서 GPL-3.0 코드와 결합되지 않습니다. 앱은 Unicorn의 수정되지 않은
@@ -391,6 +404,8 @@ SteamStub 래퍼로 암호화되어 있고 **이 저장소는 그것을 제거�
 
 ## 관련 프로젝트
 
+- **Switch와 Windows의 Black Ops II**: AlvaroEPena의 [bo2-360-nx](https://github.com/AlvaroEPena/bo2-360-nx), 정적 재컴파일로 만든 Xbox 360 버전. 그
+  참가 코드와 게임 메뉴에 항목을 추가하는 방식이 여기서 JOIN LAN GAME의 길잡이가 되었습니다.
 - **Apple Silicon의 Black Ops III**: mawlicious의 [bo3mac](https://github.com/mawlicious/bo3mac), bo2-mac에서 영감을 받은 프로젝트. 별개의 프로젝트이며 제휴 관계가 없고 여기서 테스트하지 않았습니다.
 
 ## 스타 히스토리

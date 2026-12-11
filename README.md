@@ -8,7 +8,7 @@
 # bo2-mac
 
 **Call of Duty: Black Ops II, statically recompiled from 32-bit x86 Windows to native ARM64 macOS.**<br>
-Campaign, Zombies and multiplayer against bots, built on your Mac from your own Steam copy.
+Campaign, Zombies and multiplayer, against bots or together over LAN, built on your Mac from your own Steam copy.
 
 <b>English</b> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.zh.md">中文</a>
 
@@ -72,7 +72,8 @@ On an Apple M1 the campaign runs at **51–60 frames per second**, and every mis
 one, down to the end credits. Zombies is played solo on **six maps** through the game's own menus at **57–60**.
 Multiplayer is played against bots through its real menus, eleven game modes, at **53–60**. One app,
 `Black Ops II.app`, opens the campaign, and the CAMPAIGN / ZOMBIES / MULTIPLAYER entries of each menu switch to the
-other game.
+other game. Multiplayer and Zombies can also be played together over LAN or Tailscale, joined with a code from the game's
+own menus (experimental: tested with two copies on one Mac).
 
 Nothing is downloaded from anyone but you: the converter reads the executables of the copy you bought, checks them
 byte for byte, and builds the app on your machine.
@@ -86,6 +87,7 @@ byte for byte, and builds the app on your machine.
 | Campaign | **51–60 fps** | every mission loads and chains to the end credits; not all played end to end |
 | Zombies | **57–60 fps** (Die Rise 43–58) | TranZit, Mob of the Dead, Nuketown, Origins, Buried, Die Rise, solo, through the real menus |
 | Multiplayer against bots | **53–60 fps** | eleven game modes through the real menus: a full round, the scoreboard, back to the lobby |
+| Playing together (LAN, Tailscale) | **2 players** | two copies on one Mac: the code typed in JOIN LAN GAME, the host's lobby, a full Nuketown round, a TranZit game; not yet between two Macs |
 | Game world against real time | **≈ 1.0×** | the game's own server clock against wall time |
 | Conversion on the player's Mac | **about 1 hour 45** on an M1 (the campaign alone: about 45 minutes) | the campaign is playable as soon as it is converted; Zombies and multiplayer follow |
 | Disk | peak about **10 GB**, about **4 GB** kept | after the conversion, only the linked binaries stay |
@@ -101,10 +103,10 @@ The real main menu: NEW STORY, RESUME STORY, REPLAY MISSION. From <code>angola</
 missions load and hand over to the next one. Strike Force missions start with a click.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
 The six maps, solo: main menu, lobby, match, Game Over, scoreboard, then another match in the same process.
-DLC maps play if your Steam account owns them. Two-player split screen is experimental.</td>
+DLC maps play if your Steam account owns them. Two-player split screen and co-op over LAN are experimental.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="Multiplayer" width="100%"><br>
 Custom Games against bots from the real menus: CHOOSE CLASS, the HUD, a full round, the scoreboard
-and back to the lobby. The match rules are this project's own script.</td>
+and back to the lobby. Other players join over LAN with a code. The match rules are this project's own script.</td>
 </tr>
 </table>
 
@@ -146,7 +148,7 @@ recompiled code at the next translated block, call or return. Each interpreted a
 
 **The online service is answered locally.** Zombies and multiplayer expect Demonware; a responder written from the
 game's own requests ([dw_local.cpp](runtime/win32/dw_local.cpp)) answers the lobby, storage and ticket on your Mac.
-Nothing leaves the machine.
+Nothing leaves the machine, except the game's own traffic between the players' Macs once a host turns LAN GAME on.
 
 <details>
 <summary>Why not Wine, CrossOver, DXVK or DXMT?</summary>
@@ -341,7 +343,7 @@ plays when you own it and its files are in your game folder.
 | [runtime/match_rules/](runtime/match_rules/) | the clean-room match rules for multiplayer and Zombies |
 | [tools/](tools/) | the lift driver, the catalogue, the IR passes, the disassembly and analysis tools |
 | [tools/remill-patches/](tools/remill-patches/) | the patches carried on top of Remill v6.0.1 |
-| [scripts/](scripts/) | `make_app.sh`, the Steam installer and converter, the launchers |
+| [scripts/](scripts/) | `make_app.sh`, the Steam installer and converter, the launchers; [scripts/lua/](scripts/lua/), the menu entries for playing together |
 | [third_party/HLSLcc](third_party/HLSLcc) | DXBC to Metal shader translation |
 | [docs/](docs/) | the prerelease status, the toolchain |
 
@@ -394,6 +396,7 @@ For a copy the user owns, on hardware the user owns.
   to remove Valve's SteamStub wrapper.
 - The online service the game expects is answered by a local responder written from the game's own requests: no
   Activision server is contacted, there is no online play, and game ownership is still checked by the player's Steam.
+  Playing together goes directly between the players' Macs, over their network or Tailscale; no server is involved.
   The match rules were written in a clean room.
 - The code written here is licensed under GPL-3.0 ([LICENSE](LICENSE)).
 - Unicorn (GPL-2.0) is never combined with GPL-3.0 code in a distributed binary. The app carries Unicorn's unmodified

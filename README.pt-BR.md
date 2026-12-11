@@ -8,7 +8,7 @@
 # bo2-mac
 
 **Call of Duty: Black Ops II, recompilado estaticamente de x86 de 32 bits para Windows em ARM64 nativo para macOS.**<br>
-Campanha, Zombies e multiplayer contra bots, compilados no seu Mac a partir da sua própria cópia da Steam.
+Campanha, Zombies e multiplayer, contra bots ou juntos por LAN, compilados no seu Mac a partir da sua própria cópia da Steam.
 
 <a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <b>Português</b> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.zh.md">中文</a>
 
@@ -72,7 +72,8 @@ Em um Apple M1, a campanha roda a **51–60 quadros por segundo**, e cada missã
 seguinte, até os créditos finais. O Zombies é jogado solo em **seis mapas** pelos próprios menus do jogo a **57–60**.
 O multiplayer é jogado contra bots pelos seus menus reais, onze modos de jogo, a **53–60**. Um único app,
 o `Black Ops II.app`, abre a campanha, e as entradas CAMPAIGN / ZOMBIES / MULTIPLAYER de cada menu alternam para o
-outro jogo.
+outro jogo. O multiplayer e o Zombies também podem ser jogados juntos por LAN ou Tailscale, entrando com um código pelos
+menus do próprio jogo (experimental: testado com duas cópias em um único Mac).
 
 Nada é baixado de ninguém além de você: o conversor lê os executáveis da cópia que você comprou, verifica-os
 byte a byte e compila o app na sua máquina.
@@ -86,6 +87,7 @@ byte a byte e compila o app na sua máquina.
 | Campanha | **51–60 fps** | cada missão carrega e encadeia até os créditos finais; nem todas foram jogadas do início ao fim |
 | Zombies | **57–60 fps** (Die Rise 43–58) | TranZit, Mob of the Dead, Nuketown, Origins, Buried, Die Rise, solo, pelos menus reais |
 | Multiplayer contra bots | **53–60 fps** | onze modos de jogo pelos menus reais: uma rodada completa, o placar, de volta ao lobby |
+| Jogar juntos (LAN, Tailscale) | **2 jogadores** | duas cópias em um único Mac: o código digitado em JOIN LAN GAME, o lobby do anfitrião, uma rodada completa de Nuketown, uma partida de TranZit; ainda não entre dois Macs |
 | Mundo do jogo contra o tempo real | **≈ 1,0×** | o relógio do servidor do próprio jogo contra o relógio de parede |
 | Conversão no Mac do jogador | **cerca de 1 hora e 45** em um M1 (só a campanha: cerca de 45 minutos) | a campanha é jogável assim que é convertida; Zombies e multiplayer vêm em seguida |
 | Disco | pico de cerca de **10 GB**, cerca de **4 GB** mantidos | após a conversão, ficam apenas os binários ligados |
@@ -101,10 +103,10 @@ O menu principal real: NEW STORY, RESUME STORY, REPLAY MISSION. De <code>angola<
 missões carregam e passam para a seguinte. As missões Strike Force começam com um clique.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
 Os seis mapas, solo: menu principal, lobby, partida, Game Over, placar e depois outra partida no mesmo processo.
-Os mapas de DLC rodam se a sua conta Steam os possuir. A tela dividida para dois jogadores é experimental.</td>
+Os mapas de DLC rodam se a sua conta Steam os possuir. A tela dividida para dois jogadores e o co-op por LAN são experimentais.</td>
 <td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="Multiplayer" width="100%"><br>
 Custom Games contra bots pelos menus reais: CHOOSE CLASS, o HUD, uma rodada completa, o placar
-e de volta ao lobby. As regras da partida são um script próprio deste projeto.</td>
+e de volta ao lobby. Outros jogadores entram por LAN com um código. As regras da partida são um script próprio deste projeto.</td>
 </tr>
 </table>
 
@@ -146,7 +148,7 @@ recompilado no próximo bloco traduzido, chamada ou retorno. Cada endereço inte
 
 **O serviço online é respondido localmente.** O Zombies e o multiplayer esperam o Demonware; um responder escrito a partir das
 requisições do próprio jogo ([dw_local.cpp](runtime/win32/dw_local.cpp)) responde ao lobby, ao armazenamento e ao ticket no seu Mac.
-Nada sai da máquina.
+Nada sai da máquina, exceto o tráfego do próprio jogo entre os Macs dos jogadores depois que um anfitrião liga o LAN GAME.
 
 <details>
 <summary>Por que não Wine, CrossOver, DXVK ou DXMT?</summary>
@@ -256,7 +258,7 @@ lisonjeira. É um jogo, meses de trabalho e muita intervenção manual.
 
 ## Limites
 
-- **Somente local.** O multiplayer e o Zombies rodam contra o responder no seu Mac. Não há jogo online nem LAN. O League Play é recusado.
+- **Sem jogo online.** O multiplayer e o Zombies rodam contra o responder no seu Mac. Jogar juntos por LAN ou Tailscale é experimental (veja [Instalação](#instalação)). O League Play é recusado.
 - **As regras da partida são nossas.** Escritas em clean room (veja [Método](#método)); o comportamento pode diferir do original em
   alguns pontos.
 - **Calor.** O Mac esquenta muito em sessões longas (111–116 °C reportados no M1). Jogue na tomada: na bateria,
@@ -268,7 +270,7 @@ lisonjeira. É um jogo, meses de trabalho e muita intervenção manual.
 - **Janela.** O jogo roda em uma janela de 1280×720.
 - **Outros Macs.** Apenas um M1 foi medido. M2, M3 e M4 devem ser mais rápidos, mas nenhum número é afirmado.
 - **Campanha.** Cada missão carrega e encadeia; nem todas foram jogadas do início ao fim.
-- **Zombies.** Sem co-op online nem LAN, então Grief e Turned não podem ser jogados. A tela dividida local para dois jogadores é
+- **Zombies.** O co-op por LAN ou Tailscale é experimental; Grief e Turned não foram testados. A tela dividida local para dois jogadores é
   experimental: o jogador 2 aparece quando a rodada 1 começa.
 - **Áudio do macOS.** Quando o `coreaudiod` do sistema não está saudável, a campanha trava no primeiro vídeo. Verifique se
   `afplay -t 1 /System/Library/Sounds/Tink.aiff` leva cerca de 1 s; reiniciar o Mac resolve.
@@ -306,6 +308,15 @@ o jogador 2 entra, como num console. B nesse controle, ou desconectá-lo, tira o
 superior e o jogador 2 na inferior; a tela se divide quando a partida começa e o jogador 2 aparece quando a rodada 1
 começa. Se ninguém entrar, o jogo continua com um jogador, em tela cheia. Não há nada para marcar.
 
+**Jogar juntos por LAN ou Tailscale (experimental).** Multiplayer e Zombies, pelos menus do próprio jogo. O
+anfitrião abre **CUSTOM GAMES** e liga o **LAN GAME**: a linha mostra um código como `NG8A-9TB8`, e uma linha **TAILSCALE**
+mostra um segundo código quando o Mac está no [Tailscale](https://tailscale.com). Os outros escolhem **JOIN LAN GAME** no
+seu menu MULTIPLAYER ou ZOMBIES e digitam o código: o código LAN, a partir da mesma rede; o código do Tailscale, a partir
+de qualquer ponto da tailnet do anfitrião. O código é o endereço do anfitrião, então nada no meio é necessário. O LAN GAME fica desligado até
+o anfitrião ligá-lo, e é lembrado depois disso; enquanto está desligado, nada na rede consegue alcançar o jogo. O macOS pergunta
+uma vez se o jogo pode usar a rede local: permita. Nada vai para a internet. Testado com duas cópias em um único
+Mac, Tailscale incluído; ainda não entre dois Macs.
+
 **Atualizar, ou se a conversão parar.** Execute `git pull && scripts/make_app.sh --from-source` na pasta do
 repositório: o que já foi convertido é mantido e a conversão é retomada. Uma atualização refaz apenas o que as suas mudanças tocam: uma
 correção no runtime religa os três modos em cerca de 3 minutos em um M1 em vez de converter de novo. Se ainda assim falhar,
@@ -331,7 +342,7 @@ roda quando você o possui e os arquivos dele estão na pasta do seu jogo.
 | [runtime/match_rules/](runtime/match_rules/) | as regras de partida em clean room para o multiplayer e o Zombies |
 | [tools/](tools/) | o driver de elevação, o catálogo, os passes de IR, as ferramentas de disassembly e análise |
 | [tools/remill-patches/](tools/remill-patches/) | os patches aplicados sobre o Remill v6.0.1 |
-| [scripts/](scripts/) | `make_app.sh`, o instalador e conversor da Steam, os launchers |
+| [scripts/](scripts/) | `make_app.sh`, o instalador e conversor da Steam, os launchers; [scripts/lua/](scripts/lua/), as entradas de menu para jogar juntos |
 | [third_party/HLSLcc](third_party/HLSLcc) | tradução de shaders de DXBC para Metal |
 | [docs/](docs/) | o estado da pré-release, a toolchain |
 
@@ -364,8 +375,9 @@ roda quando você o possui e os arquivos dele estão na pasta do seu jogo.
    telas de 120 Hz.
 7. **Controles**: vibração e aim assist.
 8. **Juntos**: a tela dividida local no Zombies, que a versão de PC nunca teve, é experimental (um jogo,
-   dois jogadores, metades superior e inferior, cerca de 28 fps em um M1), com um interruptor no menu do app. A seguir: sockets UDP reais para o co-op do Zombies,
-   Grief e Turned, e o multiplayer em LAN. Depois: jogo online em servidores crossplay da comunidade ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
+   dois jogadores, metades superior e inferior, cerca de 28 fps em um M1), com um interruptor no menu do app. O multiplayer e o co-op do Zombies
+   por LAN ou Tailscale funcionam entre duas cópias em um único Mac, entrando com um código pelos menus do próprio jogo. A seguir:
+   dois Macs, depois Grief e Turned. Depois: jogo online em servidores crossplay da comunidade ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 9. **Mais tarde**: MetalFX, pós-processamento na apresentação do quadro texturas de substituição carregadas a partir da cópia do próprio jogador, e sombras e oclusão de ambiente com ray tracing nos Macs que têm ray tracing por hardware (M3 e posteriores).
 
 <img src="docs/assets/rule-11.svg" alt="" width="100%">
@@ -383,6 +395,7 @@ Para uma cópia que o usuário possui, em um hardware que o usuário possui.
   de remover o wrapper SteamStub da Valve.
 - O serviço online que o jogo espera é respondido por um responder local escrito a partir das requisições do próprio jogo: nenhum
   servidor da Activision é contatado, não há jogo online, e a posse do jogo continua sendo verificada pela Steam do jogador.
+  Jogar juntos vai direto entre os Macs dos jogadores, pela rede deles ou pelo Tailscale; nenhum servidor está envolvido.
   As regras da partida foram escritas em clean room.
 - O código escrito aqui é licenciado sob a GPL-3.0 ([LICENSE](LICENSE)).
 - O Unicorn (GPL-2.0) nunca é combinado com código GPL-3.0 em um binário distribuído. O app traz a biblioteca não modificada do Unicorn
@@ -397,6 +410,8 @@ Microsoft ou Valve. Para jogar, compre o jogo.
 
 ## Projetos relacionados
 
+- **Black Ops II no Switch e no Windows**: [bo2-360-nx](https://github.com/AlvaroEPena/bo2-360-nx) de AlvaroEPena, a versão de Xbox 360 por recompilação estática. Seus
+  códigos de entrada e seu jeito de adicionar entradas aos menus do jogo mostraram o caminho para o JOIN LAN GAME aqui.
 - **Black Ops III no Apple Silicon**: [bo3mac](https://github.com/mawlicious/bo3mac) de mawlicious, inspirado no bo2-mac. Um projeto separado, sem afiliação e não testado aqui.
 
 ## Star History
