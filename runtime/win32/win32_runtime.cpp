@@ -26597,6 +26597,7 @@ void cmdpipe_start_once() {
 
 // Une commande console poussee par le runtime lui-meme (runtime/input/pad_gc.mm : `set gpad_enabled 1`), dans la
 // file de BO2_CMDPIPE : meme injection, meme temoin `[CMDPIPE] injecting ... -> handler`.
+extern "C" void bo2_lan_join(State* s, const char* addr);
 extern "C" void bo2_cmd_queue(const char* cmd) {
     std::string line(cmd ? cmd : "");
     if (line.empty()) return;
@@ -26638,8 +26639,10 @@ static void god_tenir(void) {
         __atomic_fetch_or(b, (uint8_t)1u, __ATOMIC_SEQ_CST);        // le serveur heberge ecrit a cote
 }
 
+extern "C" void bo2_lan_tick(State* s);
 extern "C" void bo2_cmd_drain(State* s) {
     cmdpipe_start_once();
+    bo2_lan_tick(s);
     god_tenir();
     std::string line;
     {
@@ -26673,6 +26676,8 @@ extern "C" void bo2_cmd_drain(State* s) {
         fprintf(stderr, "[DUMPMEM] 0x%08x +0x%x -> %s : %zu octets\n", va, len, chemin, ecrit);
         return;
     }
+    // `!lanjoin <ip>[:port]` : join the lobby of another copy on the local network (BO2_LAN, dw_local.cpp).
+    if (line.rfind("!lanjoin ", 0) == 0) { bo2_lan_join(s, line.c_str() + 9); return; }
     // `!peekb <va hexa> <pas hexa> <n>` : un octet tous les `pas`, n fois (64 au plus) : un champ d'un tableau de structures.
     if (line.rfind("!peekb ", 0) == 0) {
         unsigned va = 0, pas = 1, n = 1;

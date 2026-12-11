@@ -6034,7 +6034,17 @@ static uint32_t guest_write_cstr(uint32_t addr, const char* s) {
 }
 static void impl_GetCommandLineA(State& s) {
     static uint32_t p = 0;
-    if (!p) p = guest_write_cstr(GUEST_SCRATCH, "t6sp.exe");
+    // BO2_CMDLINE: arguments added to the command line (e.g. "+set shim_addr ..."), which the engine reads at
+    // startup, before the console exists.
+    if (!p) {
+        const char* extra = bo2_getenv("BO2_CMDLINE");
+        std::string line = std::string("t6sp.exe") + (extra && *extra ? std::string(" ") + extra : std::string());
+        // BO2_LAN=1: the engine's relay mode needs its two dvars before anything else (Sys_Error "shim_addr isn't
+        // set" otherwise); dw_local.cpp is the relay at that address. A LUI error stays non-fatal while joining.
+        if (bo2_env_on("BO2_LAN", false))
+            line += " +set shim_addr 10.77.2.1 +set shim_port 28960 +set lui_error_report 0";
+        p = guest_write_cstr(GUEST_SCRATCH, line.c_str());
+    }
     s.gpr.rax.dword = p;
     win32_stdcall_ret(s, 0);
 }

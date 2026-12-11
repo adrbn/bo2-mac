@@ -2224,8 +2224,15 @@ extern "C" bool steam_vtbl_dispatch(State& s, uint32_t addr) {
         const SteamReel& r = steam_reel();
         if ((iface == IF_USER && slot == 2) || (iface == IF_GAMESERVER && slot == 10)) {
             const uint32_t out = win32_mem_read32(esp + 4);
-            win32_mem_write32(out + 0, (uint32_t)r.id);
-            win32_mem_write32(out + 4, (uint32_t)(r.id >> 32));
+            // Two LAN instances on ONE Mac share the Steam account, so the host seats the joining copy in its own
+            // slot and drops itself when it leaves. BO2_LAN_PLAYER=n (with BO2_LAN=1) shifts the account id by n
+            // for testing; between two Macs each player has their own account and this stays 0.
+            static const uint64_t id = r.id + [] {
+                const char* e = bo2_getenv("BO2_LAN_PLAYER");
+                return (e && bo2_env_on("BO2_LAN", false)) ? (uint64_t)strtoul(e, nullptr, 10) : 0ull;
+            }();
+            win32_mem_write32(out + 0, (uint32_t)id);
+            win32_mem_write32(out + 4, (uint32_t)(id >> 32));
             ret(out, 1);
             return true;
         }

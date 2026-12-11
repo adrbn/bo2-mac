@@ -102,8 +102,17 @@ extern "C" bool bo2_regles_situe(uint32_t v) {
     return false;
 }
 
+extern "C" uint32_t bo2_lan_luafile(uint32_t namep);
+
 extern "C" __attribute__((used)) void* bo2_regles_find(State* s, uint32_t pc, void* mem) {
     const uint32_t esp = s->gpr.rsp.dword;
+    if (win32_mem_read32(esp + 4) == 0x29u) {                  // luafile: the LAN menus (dw_local.cpp)
+        if (const uint32_t h = bo2_lan_luafile(win32_mem_read32(esp + 8))) {
+            s->gpr.rax.dword = h;
+            s->gpr.rsp.dword = esp + 4;
+            return mem;
+        }
+    }
     if (win32_mem_read32(esp + 4) == 48u) {
         const uint32_t p = win32_mem_read32(esp + 8);
         size_t i = 0;

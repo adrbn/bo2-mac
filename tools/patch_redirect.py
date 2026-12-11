@@ -24,9 +24,19 @@ the linker's ad-hoc signature and the arm64 kernel then kills the process on a
 page fault of the modified page — a silent early exit that looks nothing like a
 signing problem.
 """
-import sys, struct, subprocess
+import os, sys, struct, subprocess
 
 DEFAULT_PAIRS = [("_sub_965790", "_bo2_longjmp")]
+
+# Playing together (runtime/win32/dw_local.cpp), per BO2_TARGET. Kept here rather than in boot.py's table: boot.py is
+# part of every mode's conversion fingerprint (scripts/signature.sh), this file only of the link, so adding them
+# costs an update a relink instead of a whole conversion.
+LAN_PAIRS = {
+    "mps": {0x6c6e10: "_bo2_lan_direct", 0x754c40: "_bo2_dvar_bool", 0x77fa10: "_bo2_lan_associate",
+            0x579780: "_bo2_lan_assoc_poll", 0x9386b0: "_bo2_lan_lua_read"},
+    "zms": {0x6c7e20: "_bo2_lan_direct", 0x755e50: "_bo2_dvar_bool", 0x780ac0: "_bo2_lan_associate",
+            0x57ac30: "_bo2_lan_assoc_poll", 0x935680: "_bo2_lan_lua_read"},
+}
 
 
 def symbol_addrs(boot, names):
@@ -75,6 +85,8 @@ def branch_thunk(src, dst):
 def main(argv):
     boot = argv[1]
     pairs = [tuple(a.split("=", 1)) for a in argv[2:]] or DEFAULT_PAIRS
+    lan = LAN_PAIRS.get(os.environ.get("BO2_TARGET", "").lower(), {})
+    pairs += [(f"_sub_{va:x}", dst) for va, dst in lan.items()]
 
     addrs = symbol_addrs(boot, [s for pair in pairs for s in pair])
     # Skip pairs whose symbols are absent rather than failing the whole batch:

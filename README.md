@@ -256,7 +256,7 @@ flattering conclusion. This is one game, months of work and heavy manual interve
 
 ## Limits
 
-- **Local only.** Multiplayer and Zombies run against the responder on your Mac. There is no online play and no LAN. League Play is refused.
+- **No online play.** Multiplayer and Zombies run against the responder on your Mac. Playing together over LAN or Tailscale is experimental (see [Install](#install)). League Play is refused.
 - **Match rules are ours.** Written in a clean room (see [Method](#method)); behaviour may differ from the original in
   places.
 - **Heat.** The Mac runs very hot during long sessions (111–116 °C reported on the M1). Play plugged in: on battery,
@@ -268,8 +268,8 @@ flattering conclusion. This is one game, months of work and heavy manual interve
 - **Window.** The game runs in a 1280×720 window.
 - **Other Macs.** Only one M1 has been measured. M2, M3 and M4 should be faster, but no number is claimed.
 - **Campaign.** Every mission loads and chains; not every one has been played end to end.
-- **Zombies.** No online or LAN co-op, so Grief and Turned cannot be played. Local split screen for two players is
-  experimental: player 2 appears when round 1 starts.
+- **Zombies.** Co-op over LAN or Tailscale is experimental; Grief and Turned have not been tried. Local split screen
+  for two players is experimental: player 2 appears when round 1 starts.
 - **macOS audio.** When the system's `coreaudiod` is unhealthy the campaign stalls on its first video. Check that
   `afplay -t 1 /System/Library/Sounds/Tink.aiff` takes about 1 s; restarting the Mac fixes it.
 
@@ -306,6 +306,15 @@ in the game's menu. Otherwise the conversion goes on through all three. If the d
 player 2 joins, like on a console. B on that controller, or unplugging it, takes player 2 out again. Player 1 plays the
 top half, player 2 the bottom half; the screen splits when the match starts, and player 2 appears when round 1 starts.
 If nobody joins, the game stays one player, full screen. There is nothing to tick.
+
+**Playing together over LAN or Tailscale (experimental).** Multiplayer and Zombies, from the game's own menus. The
+host opens **CUSTOM GAMES** and turns **LAN GAME** on: the line shows a code such as `NG8A-9TB8`, and a **TAILSCALE**
+line shows a second code when the Mac is on [Tailscale](https://tailscale.com). The others pick **JOIN LAN GAME** in
+their MULTIPLAYER or ZOMBIES menu and type the code: the LAN code from the same network, the Tailscale code from
+anywhere on the host's tailnet. The code is the host's address, so nothing in between is needed. LAN GAME is off until
+the host turns it on, and remembered after that; while it is off, nothing on the network can reach the game. macOS asks
+once whether the game may use the local network: allow it. Nothing goes to the internet. Tested with two copies on one
+Mac, Tailscale included; not yet between two Macs.
 
 **Updating, or if the conversion stops.** Run `git pull && scripts/make_app.sh --from-source` in the repository
 folder: what is already converted is kept and the conversion resumes. An update redoes only what its changes touch: a
@@ -365,8 +374,9 @@ plays when you own it and its files are in your game folder.
    sound thread. Native rewrites of the other hottest functions come next, then frame rates above 60 for 120 Hz screens.
 7. **Controllers**: vibration and aim assist.
 8. **Together**: local split screen in Zombies, which the PC version never had, is experimental (one game,
-   two players, top and bottom halves, about 28 fps on an M1), with a switch in the app's menu. Next: real UDP sockets for Zombies co-op,
-   Grief and Turned, and multiplayer over LAN. After that: online play on community crossplay servers ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
+   two players, top and bottom halves, about 28 fps on an M1), with a switch in the app's menu. Multiplayer and Zombies
+   co-op over LAN or Tailscale work between two copies on one Mac, joined with a code from the game's own menus. Next:
+   two Macs, then Grief and Turned. After that: online play on community crossplay servers ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 9. **Later**: MetalFX, post-processing when the frame is presented, replacement textures loaded from the player's own copy, and ray-traced shadows and ambient occlusion on Macs with hardware ray tracing (M3 and later).
 
 <img src="docs/assets/rule-11.svg" alt="" width="100%">
@@ -398,6 +408,8 @@ Microsoft or Valve. To play, buy the game.
 
 ## Related projects
 
+- **Black Ops II on Switch and Windows**: [bo2-360-nx](https://github.com/AlvaroEPena/bo2-360-nx) by AlvaroEPena, the Xbox 360 version by static recompilation. Its
+  join codes and its way of adding entries to the game's menus showed the way for JOIN LAN GAME here.
 - **Black Ops III on Apple Silicon**: [bo3mac](https://github.com/mawlicious/bo3mac) by mawlicious, inspired by bo2-mac. A separate project, not affiliated and not tested here.
 
 ## Star History

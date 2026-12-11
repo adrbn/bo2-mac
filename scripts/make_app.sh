@@ -36,6 +36,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>LSMinimumSystemVersion</key><string>$MINOS</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Playing together finds and joins games hosted by players on your network.</string>
 </dict></plist>
 EOF
 

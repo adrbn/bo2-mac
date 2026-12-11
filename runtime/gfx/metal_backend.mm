@@ -101,6 +101,7 @@ extern "C" void win32_name_the_spin(const char* why);
 #include <unordered_set>
 #include <vector>
 
+
 namespace {
 
 NSWindow*                  g_window = nil;
@@ -3585,6 +3586,15 @@ void keypipe_thread(std::string path) {
             if (line == "reduire" || line == "masquer" || line == "rendre") {
                 g_fenetre_cmd.store(line[2]);
                 fprintf(stderr, "[KEYPIPE] fenetre %s\n", line.c_str());
+                continue;
+            }
+            // "char <text>": typed characters (WM_CHAR only), for text fields such as JOIN LAN GAME's code.
+            if (line.rfind("char ", 0) == 0) {
+                for (size_t i = 5; i < line.size(); i++) {
+                    in_push(0x0102, (unsigned char)line[i], 1);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+                }
+                fprintf(stderr, "[KEYPIPE] typed \"%s\"\n", line.c_str() + 5);
                 continue;
             }
             unsigned kc = 0, hold = 60;

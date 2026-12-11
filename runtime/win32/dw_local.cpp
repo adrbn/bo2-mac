@@ -13,18 +13,32 @@
 #include "win32_shim.h"
 #include "bo2_getenv.h"
 
+extern "C" bool win32_run_lifted(State* s, uint32_t va);
+extern "C" void bo2_cmd_queue(const char* cmd);
+extern "C" uint32_t win32_guest_alloc(uint32_t size, uint32_t align);
+
 #include <CommonCrypto/CommonCryptor.h>
 #include <arpa/inet.h>
+#include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <sys/stat.h>
 #include <zlib.h>
 
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <initializer_list>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -71,11 +85,121 @@ struct Sock {
     std::deque<std::pair<std::vector<uint8_t>, std::pair<uint32_t, uint16_t>>> dgrams;   // UDP: payload, from
     std::vector<uint8_t> in;                                 // TCP: bytes the client sent, not yet consumed
     int lobby_stage = 0;                                     // lobby: 0 raw preamble due, 1 hello due, 2 tasks
+    int fd = -1;                                             // BO2_LAN: real UDP socket behind this entry
+    uint16_t bound = 0;                                      // BO2_LAN: the port the game asked for
+    bool lan = false;                                        // BO2_LAN: a game UDP socket, real while the network is open
 };
 std::map<uint32_t, Sock> g_socks;
 uint32_t g_next_sock = 0x200;
 std::map<std::string, uint32_t> g_name_ip;                   // name -> ip (host order)
 std::map<std::string, uint32_t> g_hostent;                   // name -> guest hostent
+
+// ---- BO2_LAN: real UDP between bo2-mac instances on a local network ----
+// Off by default (solo unchanged). A UDP socket the game binds gets a real non-blocking BSD socket; datagrams to
+// a PRIVATE address outside the fake Demonware net go out for real, and what arrives is read back. Nothing is ever
+// sent to a public address. BO2_LAN_PORT_OFFSET shifts every bound port (two instances on one Mac).
+const bool g_lan = bo2_env_on("BO2_LAN");
+// The real sockets exist only while the player hosts a LAN game or joins one (lan_set_open, driven by the menus in
+// scripts/lua/lan_menus.lua). Until then the game's UDP sockets stay the inert ones of the offline game.
+bool g_lan_open = false;
+bool g_lan_joined = false;                                   // this copy sent a connect to another game (lan_add_xnaddr)
+const int g_lan_off = [] { const char* e = bo2_getenv("BO2_LAN_PORT_OFFSET"); return e ? atoi(e) : 0; }();
+bool lan_private(uint32_t ip) {                              // host byte order
+    if ((ip & 0xFFFF0000u) == NET) return false;             // the fake Demonware net stays fake
+    return (ip >> 24) == 10 || (ip >> 24) == 127 || (ip & 0xFFF00000u) == 0xAC100000u ||
+           (ip & 0xFFFF0000u) == 0xC0A80000u || (ip & 0xFFFF0000u) == 0xA9FE0000u ||
+           (ip & 0xFFC00000u) == 0x64400000u;               // 100.64.0.0/10: Tailscale and other private overlays
+}
+uint32_t lan_overlay_ip();
+// This Mac's address on the local network (host byte order): the first private IPv4 of an interface that is up,
+// 127.0.0.1 when there is none. With BO2_LAN it goes into this copy's XNADDR (see stun below).
+uint32_t g_lan_mask = 0xFFFFFF00u;                           // netmask of lan_self_ip's network
+uint32_t lan_self_ip() {
+    static const uint32_t ip = [] {
+        uint32_t best = 0x7F000001u;
+        ifaddrs* list = nullptr;
+        if (getifaddrs(&list) != 0) return best;
+        for (ifaddrs* i = list; i; i = i->ifa_next) {
+            if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET || !(i->ifa_flags & IFF_UP) || (i->ifa_flags & IFF_LOOPBACK)) continue;
+            const uint32_t a = ntohl(((sockaddr_in*)i->ifa_addr)->sin_addr.s_addr);
+            // not link-local 169.254, not an overlay (lan_overlay_ip): a LAN address first
+            if (lan_private(a) && (a >> 16) != 0xA9FEu && (a & 0xFFC00000u) != 0x64400000u) {
+                best = a;
+                if (i->ifa_netmask) g_lan_mask = ntohl(((sockaddr_in*)i->ifa_netmask)->sin_addr.s_addr);
+                break;
+            }
+        }
+        freeifaddrs(list);
+        if (best == 0x7F000001u && lan_overlay_ip()) best = lan_overlay_ip();   // on Tailscale only
+        return best;
+    }();
+    return ip;
+}
+// The LAN address this copy gives the others (its XNADDR and its code). BO2_LAN_SELF_IP replaces it, for testing on
+// one Mac: an address the other copy cannot reach, so that it has to go through the overlay.
+uint32_t lan_advertised_ip() {
+    static const uint32_t ip = [] {
+        in_addr ia{};
+        const char* e = bo2_getenv("BO2_LAN_SELF_IP");
+        return e && inet_pton(AF_INET, e, &ia) == 1 ? ntohl(ia.s_addr) : lan_self_ip();
+    }();
+    return ip;
+}
+// This Mac's address on an overlay network (Tailscale and the like: 100.64.0.0/10), 0 when there is none. It goes
+// into the copy's XNADDR next to the LAN address, so players who are not on the same network reach it (see stun).
+uint32_t lan_overlay_ip() {
+    static const uint32_t ip = [] {
+        uint32_t found = 0;
+        ifaddrs* list = nullptr;
+        if (getifaddrs(&list) != 0) return found;
+        for (ifaddrs* i = list; i && !found; i = i->ifa_next) {
+            if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET || !(i->ifa_flags & IFF_UP)) continue;
+            const uint32_t a = ntohl(((sockaddr_in*)i->ifa_addr)->sin_addr.s_addr);
+            if ((a & 0xFFC00000u) == 0x64400000u) found = a;
+        }
+        freeifaddrs(list);
+        return found;
+    }();
+    return ip;
+}
+uint32_t sa_ip(uint32_t sa) {
+    return (uint32_t)win32_mem_read8(sa + 4) << 24 | win32_mem_read8(sa + 5) << 16 | win32_mem_read8(sa + 6) << 8 |
+           win32_mem_read8(sa + 7);
+}
+uint16_t sa_port(uint32_t sa) { return (uint16_t)(win32_mem_read8(sa + 2) << 8 | win32_mem_read8(sa + 3)); }
+
+// The engine's relay mode ("shim", see bo2_lan_direct below). Every game packet goes to one relay address with an
+// 8-byte header in front: destination IPv4 (network order), destination port (little endian), length of the rest.
+// The rest is the message: the sender's game port (little endian), one byte of local/remote client ids, the payload.
+// What the relay hands back is an 8-byte header (source IPv4, source port, two bytes the engine skips) and the
+// message as sent; it must come FROM the relay's address (the engine checks it). The engine answers to the port
+// written IN the message (0x77edb4), so the relay rewrites it with the port the datagram really came from: two
+// instances on one Mac (BO2_LAN_PORT_OFFSET) declare the same game port. This file is that relay: it strips the
+// header and sends the payload for real, and frames what arrives. Demonware's own socket (port 3074) is not framed.
+constexpr uint32_t SHIM_IP = 0x0A4D0201u;                    // 10.77.2.1, inside the fake net: never a real host
+constexpr uint16_t SHIM_PORT = 28960, DW_PORT = 3074;
+constexpr uint32_t SHIM_OUT_HDR = 8;
+
+// In relay mode the host takes a joining player's network address from the "xnaddr" key of the
+// connect userinfo (t6mp 0x6e41c7) instead of asking Demonware; an empty value drops the player
+// ("failed to get their xnaddr"). The client never writes that key, so the relay adds one to the
+// out-of-band connect: 37 bytes as hex, like the engine's own encoding (0x6d28b0).
+void lan_add_xnaddr(std::vector<uint8_t>& p, uint16_t port) {
+    static const char kConnect[] = "\xff\xff\xff\xff" "connect \"";
+    const size_t at = 3, n = sizeof kConnect - 1;              // after [game port 2][net id 1]
+    if (p.size() < at + n + 1 || memcmp(p.data() + at, kConnect, n) != 0) return;
+    g_lan_joined = true;                                       // see bo2_dvar_bool
+    size_t q = p.size();
+    while (q > at + n && p[q - 1] != '"') q--;                  // closing quote of the userinfo
+    if (q <= at + n) return;
+    uint8_t raw[37] = {};
+    const uint32_t pid = (uint32_t)getpid();
+    raw[0] = 1; raw[1] = (uint8_t)(port >> 8); raw[2] = (uint8_t)port;
+    memcpy(raw + 3, &pid, 4);
+    std::string kv = "\\xnaddr\\";
+    for (uint8_t b : raw) { char h[3]; snprintf(h, sizeof h, "%02x", b); kv += h; }
+    p.insert(p.begin() + (long)(q - 1), kv.begin(), kv.end());
+}
 
 std::string name_of(uint32_t ip) {
     for (auto& kv : g_name_ip) if (kv.second == ip) return kv.first;
@@ -118,13 +242,58 @@ void impl_wsock_ordinal_23(State& st) {
 void impl_wsock_ordinal_3(State& st) {
     std::lock_guard<std::mutex> l(g_mu);
     uint32_t s = win32_arg(st, 0);
+    { auto it = g_socks.find(s); if (it != g_socks.end() && it->second.fd >= 0) ::close(it->second.fd); }
     st.gpr.rax.dword = g_socks.erase(s) ? 0 : fail(WSAENOTSOCK_);
     if (g_trace) fprintf(stderr, "[DWP] closesocket %u\n", s);
     win32_stdcall_ret(st, 1);
 }
 
-// bind(s, name, namelen): any local address is accepted.
-void impl_wsock_ordinal_2(State& st) { st.gpr.rax.dword = 0; win32_stdcall_ret(st, 3); }
+// Binds the real UDP socket behind a game socket. Caller holds g_mu.
+static void lan_bind_real(uint32_t s, Sock& k) {
+    int fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd >= 0) {
+        int one = 1;
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &one, sizeof one);
+        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+        sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_ANY);
+        a.sin_port = htons(k.bound ? (uint16_t)(k.bound + g_lan_off) : 0);
+        if (::bind(fd, (sockaddr*)&a, sizeof a) == 0) k.fd = fd;
+        else { fprintf(stderr, "[LAN] bind %u port %u: %s\n", s, k.bound + g_lan_off, strerror(errno)); ::close(fd); }
+    }
+    fprintf(stderr, "[LAN] bind s=%u port=%u -> real port %u fd=%d\n", s, k.bound, k.bound ? k.bound + g_lan_off : 0, k.fd);
+}
+
+// Opens or closes the network: the real sockets of every game UDP socket.
+static void lan_set_open(bool on) {
+    std::lock_guard<std::mutex> l(g_mu);
+    if (!g_lan || on == g_lan_open) return;
+    g_lan_open = on;
+    for (auto& [s, k] : g_socks) {
+        if (!k.lan) continue;
+        if (on && k.fd < 0) lan_bind_real(s, k);
+        if (!on && k.fd >= 0) { ::close(k.fd); k.fd = -1; k.dgrams.clear(); }
+    }
+    fprintf(stderr, "[LAN] network %s\n", on ? "open" : "closed");
+}
+
+// bind(s, name, namelen): any local address is accepted. With BO2_LAN, a UDP socket is bound for real while the
+// network is open (lan_set_open).
+void impl_wsock_ordinal_2(State& st) {
+    std::lock_guard<std::mutex> l(g_mu);
+    uint32_t s = win32_arg(st, 0), sa = win32_arg(st, 1);
+    uint16_t port = sa ? sa_port(sa) : 0;
+    auto it = g_socks.find(s);
+    if (g_lan && it != g_socks.end() && it->second.type == SOCK_DGRAM_ && !it->second.lan) {
+        it->second.lan = true;
+        it->second.bound = port;
+        if (g_lan_open) lan_bind_real(s, it->second);
+    } else if (g_trace) {
+        fprintf(stderr, "[DWP] bind s=%u port=%u\n", s, port);
+    }
+    st.gpr.rax.dword = 0;
+    win32_stdcall_ret(st, 3);
+}
 
 // connect(s, name, namelen)
 void impl_wsock_ordinal_4(State& st) {
@@ -193,12 +362,18 @@ void put_addr(std::vector<uint8_t>& r, uint32_t ip, uint16_t port) {
 void stun(uint32_t s, const uint8_t* d, uint32_t len, uint32_t ip, uint16_t port) {
     if (len < 3 || name_of(ip).find("-stun.") == std::string::npos) return;
     std::vector<uint8_t> r;
+    // With BO2_LAN the mapped address is this copy's real one (LAN IPv4, Demonware port as really bound): the game
+    // writes it into its XNADDR, which every party member hands to the others, and bo2_lan_associate turns it back
+    // into the peer's address. A fake address shared by every copy left the joiner unable to tell its host's
+    // packets apart ("Received stray partystate message", then "Host has timed out", measured 2026-12-11).
+    const uint32_t mip = g_lan ? lan_advertised_ip() : LOCAL_IP;
+    const uint16_t mport = (uint16_t)(g_lan ? DW_PORT + g_lan_off : DW_PORT);
     if (d[0] == STUN_ADDR_REQ) {
         r = {STUN_ADDR_REPLY, 2, 0};
-        put_addr(r, LOCAL_IP, 3074);
+        put_addr(r, mip, mport);
     } else if (d[0] == STUN_NAT_REQ) {
         r = {STUN_NAT_REPLY, 2, 0};
-        put_addr(r, LOCAL_IP, 3074);
+        put_addr(r, mip, mport);
         put_addr(r, ip, (uint16_t)(port + 1));   // "other server": same IP, so every reply comes from another port
     } else {
         return;
@@ -217,6 +392,39 @@ void impl_wsock_ordinal_20(State& st) {
              (uint32_t)win32_mem_read8(to + 4) << 24 | win32_mem_read8(to + 5) << 16 | win32_mem_read8(to + 6) << 8 |
                  win32_mem_read8(to + 7),
              (uint16_t)(win32_mem_read8(to + 2) << 8 | win32_mem_read8(to + 3)));
+    }
+    if (g_lan && to) {
+        auto it = g_socks.find(s);
+        const uint32_t ip = sa_ip(to);
+        if (ip == SHIM_IP && it != g_socks.end() && it->second.fd >= 0 && len > SHIM_OUT_HDR) {
+            std::vector<uint8_t> d(len);
+            get_bytes(buf, d.data(), len);
+            const uint32_t dip = (uint32_t)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3];
+            const uint16_t dport = (uint16_t)(d[4] | d[5] << 8);
+            ssize_t r = -2;                                  // -2: refused, not a private address
+            if (lan_private(dip)) {
+                std::vector<uint8_t> p(d.begin() + SHIM_OUT_HDR, d.end());
+                lan_add_xnaddr(p, it->second.bound);
+                sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(dip); a.sin_port = htons(dport);
+                r = ::sendto(it->second.fd, p.data(), p.size(), 0, (sockaddr*)&a, sizeof a);
+            }
+            static uint32_t n = 0;
+            if (n++ < 200 || r < 0) {
+                std::string h;
+                for (uint32_t i = SHIM_OUT_HDR; i < len && i < SHIM_OUT_HDR + 20; i++) { char b[4]; snprintf(b, sizeof b, "%02x", d[i]); h += b; }
+                fprintf(stderr, "[LAN] relay out s=%u -> %u.%u.%u.%u:%u n=%u -> %zd %s\n", s, dip >> 24, dip >> 16 & 255,
+                        dip >> 8 & 255, dip & 255, dport, len - SHIM_OUT_HDR, r, h.c_str());
+            }
+        } else if (it != g_socks.end() && it->second.fd >= 0 && lan_private(ip)) {
+            std::vector<uint8_t> d(len);
+            get_bytes(buf, d.data(), len);
+            sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(ip); a.sin_port = htons(sa_port(to));
+            const ssize_t r = ::sendto(it->second.fd, d.data(), len, 0, (sockaddr*)&a, sizeof a);
+            static uint32_t n = 0;
+            if (n++ < 40 || r < 0)
+                fprintf(stderr, "[LAN] sendto s=%u %u.%u.%u.%u:%u n=%u -> %zd\n", s, ip >> 24, ip >> 16 & 255,
+                        ip >> 8 & 255, ip & 255, sa_port(to), len, r);
+        }
     }
     if (g_trace && to) {
         std::vector<uint8_t> d(len < 64 ? len : 64);
@@ -237,6 +445,32 @@ void impl_wsock_ordinal_17(State& st) {
     uint32_t s = win32_arg(st, 0), buf = win32_arg(st, 1), len = win32_arg(st, 2), from = win32_arg(st, 4),
              fromlen = win32_arg(st, 5);
     auto it = g_socks.find(s);
+    if (g_lan && it != g_socks.end() && it->second.dgrams.empty() && it->second.fd >= 0) {
+        uint8_t d[65536]; sockaddr_in a{}; socklen_t al = sizeof a;
+        const ssize_t r = ::recvfrom(it->second.fd, d, sizeof d, 0, (sockaddr*)&a, &al);
+        const uint32_t sip = ntohl(a.sin_addr.s_addr);
+        const uint16_t sport = ntohs(a.sin_port);
+        if (r >= 0 && lan_private(sip)) {
+            std::vector<uint8_t> v;
+            if (it->second.bound != DW_PORT) {               // a game socket: framed as the relay would
+                v = {(uint8_t)(sip >> 24), (uint8_t)(sip >> 16), (uint8_t)(sip >> 8), (uint8_t)sip,
+                     (uint8_t)sport, (uint8_t)(sport >> 8), 0, 0};
+                v.insert(v.end(), d, d + r);
+                if (r >= 2) { v[8] = (uint8_t)sport; v[9] = (uint8_t)(sport >> 8); }
+                it->second.dgrams.push_back({v, {SHIM_IP, SHIM_PORT}});
+            } else {
+                v.assign(d, d + r);
+                it->second.dgrams.push_back({v, {sip, sport}});
+            }
+            static uint32_t n = 0;
+            if (n++ < 200) {
+                std::string h;
+                for (ssize_t i = 0; i < r && i < 20; i++) { char b[4]; snprintf(b, sizeof b, "%02x", d[i]); h += b; }
+                fprintf(stderr, "[LAN] relay in s=%u <- %u.%u.%u.%u:%u n=%zd %s\n", s, sip >> 24, sip >> 16 & 255,
+                        sip >> 8 & 255, sip & 255, sport, r, h.c_str());
+            }
+        }
+    }
     if (it == g_socks.end() || it->second.dgrams.empty()) {
         st.gpr.rax.dword = fail(it == g_socks.end() ? WSAENOTSOCK_ : WSAEWOULDBLOCK_);
         win32_stdcall_ret(st, 6);
@@ -264,7 +498,12 @@ void impl_wsock_ordinal_18(State& st) {
     std::vector<uint32_t> r, w;
     for (uint32_t s : fdset_read(rd)) {
         auto it = g_socks.find(s);
-        if (it != g_socks.end() && (!it->second.rx.empty() || !it->second.dgrams.empty())) r.push_back(s);
+        bool ready = it != g_socks.end() && (!it->second.rx.empty() || !it->second.dgrams.empty());
+        if (!ready && it != g_socks.end() && it->second.fd >= 0) {
+            pollfd p{it->second.fd, POLLIN, 0};
+            ready = ::poll(&p, 1, 0) > 0 && (p.revents & POLLIN);
+        }
+        if (ready) r.push_back(s);
     }
     for (uint32_t s : fdset_read(wr)) {
         auto it = g_socks.find(s);
@@ -313,7 +552,9 @@ void impl_wsock_ordinal_52(State& st) {
     std::string n = get_cstr(win32_arg(st, 0));
     auto ends = [&](const char* suf) { size_t k = strlen(suf); return n.size() >= k && n.compare(n.size() - k, k, suf) == 0; };
     uint32_t ip = 0;
-    if (n == "bo2-native" || n == "localhost") ip = LOCAL_IP;
+    // This host. With BO2_LAN and an overlay network (Tailscale) the answer is the overlay address: the game puts it
+    // into its XNADDR next to the LAN address (lan_xnaddr_real picks the one a peer can reach).
+    if (n == "bo2-native" || n == "localhost") ip = g_lan && lan_overlay_ip() ? lan_overlay_ip() : LOCAL_IP;
     else if (ends(".demonware.net")) {
         auto f = g_name_ip.find(n);
         ip = f != g_name_ip.end() ? f->second : NET + 1 + (uint32_t)g_name_ip.size();
@@ -1650,3 +1891,432 @@ void server_on_data(uint32_t s, Sock& k) {
 }  // namespace
 
 void readiness_witness() { readiness_witness_impl(); }
+
+// ---- BO2_LAN addresses per target. Zombies maps one to one (same 22 predicate callers, same sv_running reads), but
+// is not wired yet: in a Zombies match the server pump (0x6c4690) stops running and sv_running reads false, so a
+// joining player's getchallenge reaches the client pump and is dropped (measured 2026-12-11). ----
+#if defined(BO2_TARGET_ZMS)
+constexpr uint32_t LAN_NET_LO = 0x77fa00u, LAN_NET_HI = 0x780800u;          // NET_* callers of the predicate
+constexpr uint32_t LAN_XNADDR_RET[3] = {0x6e4e53u, 0x5745d5u, 0x560af6u};
+constexpr uint32_t LAN_PUMP_CL_RET = 0x6c4587u, LAN_PUMP_SV_RET = 0x6c46cdu; // sv_running reads of the two pumps
+#else
+constexpr uint32_t LAN_NET_LO = 0x77e800u, LAN_NET_HI = 0x77f800u;
+constexpr uint32_t LAN_XNADDR_RET[3] = {0x6e41c3u, 0x573135u, 0x55f7c6u};
+constexpr uint32_t LAN_PUMP_CL_RET = 0x6c3637u, LAN_PUMP_SV_RET = 0x6c377du;
+#endif
+
+// ---- BO2_LAN, multiplayer: the engine's own direct-socket path ----
+// t6mp 0x6c6e10 is the engine's "direct IP" predicate (22 callers, 11 of them in the NET_* send/receive code). The
+// retail build reads its dvar and then returns false whatever it holds, so every IP packet goes through Demonware's
+// secured router (dwSendTo), which needs the publisher's relay and fails here with "Demonware Error Code: -7". With
+// BO2_LAN the predicate answers true and NET_SendPacket takes its plain sendto branch (0x77f02f), which the socket
+// layer above carries for real. Without BO2_LAN it answers false, as retail. cdecl, no argument, result in al.
+// Wired for mps only: tools/boot.py redirects _sub_6c6e10=_bo2_lan_direct.
+extern "C" __attribute__((used)) void* bo2_lan_direct(State* s, uint32_t pc, void* mem) {
+    (void)pc;
+    // Only the NET_* layer (0x77e800-0x77f800, 11 of the 22 callers) sees relay mode. The other callers change
+    // what rides on it (stats sent in 236 raw pieces instead of one, measured 2026-12-10: the host's own loopback
+    // transfer stalled at piece 32 and the match never left "Synchronizing game settings"). Three more, where relay
+    // mode skips a Demonware address lookup that has no entry for a LAN peer: 0x6e41c3 (the host takes a joining
+    // player's address from the userinfo "xnaddr" key, see lan_add_xnaddr), 0x573135 ("Unable to get xnaddr from
+    // connecting player") and 0x55f7c6 ("Unable to get XNADDR for incoming packet").
+    const uint32_t ret = win32_mem_read32(s->gpr.rsp.dword);
+    const bool relay = (ret >= LAN_NET_LO && ret < LAN_NET_HI) || ret == LAN_XNADDR_RET[0] || ret == LAN_XNADDR_RET[1] ||
+                       ret == LAN_XNADDR_RET[2];
+    s->gpr.rax.dword = (g_lan && relay) ? 1u : 0u;
+    s->gpr.rsp.dword += 4;                                  // ret
+    return mem;
+}
+
+// t6mp 0x754c40 is Dvar_GetBool (cdecl, dvar pointer, result in al): a bool dvar answers its byte at +0x18, any other
+// type strtol(string at +0x18, 0, 10) != 0, a null dvar false. Native here for one reason: the packet pumps read
+// relayed packets by sv_running. The client pump (0x6c3570) skips the relay queue while sv_running is set, and the
+// server pump (0x6c3740) then hands every relayed packet to SV_PacketEvent. A player who joins another game from
+// inside its own match keeps its local server running, so the host's gamestate reached that server, which does not
+// know the host and answered "disconnect" to each piece (measured 2026-12-10, run lanB-201506). Once this copy has
+// sent a connect (g_lan_joined), both pumps see sv_running as false: the client pump reads the host's packets and
+// the local server stops taking them. tools/boot.py redirects _sub_754c40 (mps) and _sub_755e50 (zms) here.
+extern "C" __attribute__((used)) void* bo2_dvar_bool(State* s, uint32_t pc, void* mem) {
+    (void)pc;
+    const uint32_t ret = win32_mem_read32(s->gpr.rsp.dword);
+    const uint32_t dv = win32_mem_read32(s->gpr.rsp.dword + 4);
+    uint32_t eax = 0;
+    if (dv && win32_mem_read32(dv + 0x10) == 1) {
+        eax = (dv & 0xFFFFFF00u) | win32_mem_read8(dv + 0x18);
+    } else if (dv) {
+        char str[64] = {};
+        const uint32_t sp = win32_mem_read32(dv + 0x18);
+        for (uint32_t i = 0; sp && i + 1 < sizeof str && (str[i] = (char)win32_mem_read8(sp + i)) != 0; i++) {}
+        eax = strtol(str, nullptr, 10) != 0 ? 1u : 0u;
+    }
+    if (g_lan_joined && (ret == LAN_PUMP_CL_RET || ret == LAN_PUMP_SV_RET)) eax &= 0xFFFFFF00u;
+    s->gpr.rax.dword = eax;
+    s->gpr.rsp.dword += 4;                                  // ret
+    return mem;
+}
+
+// ---- BO2_LAN, multiplayer lobby: joining another copy's party ----
+// The game joins a party through its "prober" (t6mp 0x57b300, states STATE_QOS_COMPLETE -> STATE_ASSOCIATING ->
+// STATE_HANDSHAKING). An accepted invite (Live_HandleInvite 0x8700f0, controller in esi) hands the prober one
+// candidate: the 61-byte session block at 0x2a8fc68 (session id 8, XNADDR 36 at +8, one byte, key 16 at +0x2d).
+// The prober then associates (0x77fa10: XNADDR -> 20-byte netadr through Demonware's NAT traversal, which has no
+// server here), polls the association (0x579780 -> 0x59fe40: 2 connected, 3 failed, else pending) and sends
+// "joinParty" out of band to that netadr. On a local network every peer is reachable at its IP address, so with
+// BO2_LAN an XNADDR written by bo2_lan_join carries the host's IPv4 and port, the association answers that address
+// at once, and joinParty rides the direct-socket path above. Without BO2_LAN both hooks do what the game does.
+// tools/boot.py redirects _sub_77fa10=_bo2_lan_associate and _sub_579780=_bo2_lan_assoc_poll (mps).
+#if defined(BO2_TARGET_MPS) || defined(BO2_TARGET_ZMS)
+namespace {
+// Addresses: t6mp first; t6zm's are the same functions, found by their bytes.
+#if defined(BO2_TARGET_MPS)
+constexpr uint32_t LAN_INVITE_BLOCK = 0x2a8fc68u, LAN_INVITE_FLAGS = 0x2a8fcb1u;
+constexpr uint32_t LAN_HANDLE_INVITE = 0x8700f0u, LAN_ASSOC_STATUS = 0x59fe40u, LAN_ASSOC_DONE = 0x579720u;
+constexpr uint32_t LAN_XNADDR_BEGIN = 0x5a0ac0u, LAN_XNADDR_TO_ADR = 0x5a0d50u;
+constexpr uint32_t LUA_STATE = 0x3172820u;                  // lua_State* the execlua command passes (t6mp 0x933dd3)
+constexpr uint32_t LUA_READ_DVAR = 0x2484924u, LUA_READ_SUM = 0x3327cc8u, LUA_READ_FOLD = 0x7c5a90u;
+constexpr uint32_t CBUF_ADD_TEXT = 0x6bad90u;
+#else
+constexpr uint32_t LAN_INVITE_BLOCK = 0x2a8dce8u, LAN_INVITE_FLAGS = 0x2a8dd31u;
+constexpr uint32_t LAN_HANDLE_INVITE = 0x86ea70u, LAN_ASSOC_STATUS = 0x5a1550u, LAN_ASSOC_DONE = 0x57abd0u;
+constexpr uint32_t LAN_XNADDR_BEGIN = 0x5a21d0u, LAN_XNADDR_TO_ADR = 0x5a2460u;
+constexpr uint32_t LUA_STATE = 0x31708a0u;
+constexpr uint32_t LUA_READ_DVAR = 0x24829a4u, LUA_READ_SUM = 0x3325d48u, LUA_READ_FOLD = 0x7c6920u;
+constexpr uint32_t CBUF_ADD_TEXT = 0x6bbe40u;
+#endif
+constexpr uint32_t LAN_INVITE_SIZE = 61;
+constexpr uint32_t PROBER_ADR = 0x1f30u, NETADR_SIZE = 20, NA_IP = 4;
+constexpr uint16_t LAN_GAME_PORT = 4976;                    // net_port default (0x1370 in NET_StringToAdr)
+constexpr uint8_t LAN_XNADDR_TAG[4] = {'L', 'A', 'N', '1'};
+
+// Calls a cdecl guest function from a hook and gives back eax. Only guest memory changes are kept.
+uint32_t guest_call(State* s, uint32_t va, std::initializer_list<uint32_t> args, uint32_t esi = 0, bool set_esi = false) {
+    const State saved = *s;
+    uint32_t sp = (s->gpr.rsp.dword - 64u) & ~0xFu;
+    std::vector<uint32_t> a(args);
+    for (size_t i = a.size(); i-- > 0;) { sp -= 4; win32_mem_write32(sp, a[i]); }
+    sp -= 4; win32_mem_write32(sp, 0xDEAD0010u);           // return-address sentinel
+    s->gpr.rsp.dword = sp;
+    if (set_esi) s->gpr.rsi.dword = esi;
+    const bool ok = win32_run_lifted(s, va);
+    const uint32_t eax = s->gpr.rax.dword;
+    *s = saved;
+    if (!ok) fprintf(stderr, "[LAN] guest 0x%08x is not lifted\n", va);
+    return ok ? eax : 0;
+}
+
+// Reads the host address bo2_lan_join wrote into an XNADDR. False for any other XNADDR.
+bool lan_xnaddr_target(uint32_t xn, uint32_t& ip_be, uint16_t& port_be) {
+    for (uint32_t i = 0; i < 4; i++) if (win32_mem_read8(xn + i) != LAN_XNADDR_TAG[i]) return false;
+    ip_be = win32_mem_read32(xn + 4);
+    port_be = (uint16_t)(win32_mem_read8(xn + 8) | win32_mem_read8(xn + 9) << 8);
+    return true;
+}
+
+// An XNADDR as the game builds it holds two addresses, at +0 and +0x1e: IPv4 in network order, then the Demonware
+// port, little endian. With BO2_LAN, +0x1e is the copy's LAN address (the STUN answer above) and +0 its overlay address
+// (Tailscale, gethostbyname of this host) when it has one. A peer on this Mac's own network is reached on its LAN
+// address; any other through the overlay, when this Mac has one too. The game port sits at the same distance from the
+// Demonware port on every copy (BO2_LAN_PORT_OFFSET shifts both).
+bool lan_xnaddr_real(uint32_t xn, uint32_t& ip_be, uint16_t& port_be) {
+    uint32_t lan = 0, overlay = 0;
+    uint16_t lan_dw = 0, overlay_dw = 0;
+    for (uint32_t at : {0u, 0x1eu}) {
+        const uint32_t ip = (uint32_t)win32_mem_read8(xn + at) << 24 | win32_mem_read8(xn + at + 1) << 16 |
+                            win32_mem_read8(xn + at + 2) << 8 | win32_mem_read8(xn + at + 3);
+        const uint16_t dw = (uint16_t)(win32_mem_read8(xn + at + 4) | win32_mem_read8(xn + at + 5) << 8);
+        if (!lan_private(ip) || dw < DW_PORT) continue;
+        if ((ip & 0xFFC00000u) == 0x64400000u) { overlay = ip; overlay_dw = dw; }
+        else { lan = ip; lan_dw = dw; }
+    }
+    const bool same_lan = lan && (lan & g_lan_mask) == (lan_self_ip() & g_lan_mask);
+    const bool use_overlay = overlay && lan_overlay_ip() && !same_lan;
+    if (!use_overlay && !lan) return false;
+    const uint32_t ip = use_overlay ? overlay : lan;
+    ip_be = htonl(ip);
+    port_be = htons((uint16_t)((use_overlay ? overlay_dw : lan_dw) - DW_PORT + LAN_GAME_PORT));
+    return true;
+}
+
+void write_ip_netadr(uint32_t adr, uint32_t ip_be, uint16_t port_be) {
+    for (uint32_t i = 0; i < NETADR_SIZE; i++) win32_mem_write8(adr + i, 0);
+    win32_mem_write32(adr, ip_be);
+    win32_mem_write8(adr + 4, (uint8_t)port_be); win32_mem_write8(adr + 5, (uint8_t)(port_be >> 8));
+    win32_mem_write32(adr + 8, NA_IP);
+    // +0x10: the game port the peer declares in each relayed message (0x77edd3). NET_CompareAdr (0x6d20b0) compares it,
+    // so an address that left it at 0 never matched the host's answers ("partyaccept ... from someone other than our
+    // target host", measured 2026-12-11).
+    const uint16_t port = ntohs(port_be);
+    win32_mem_write8(adr + 0x10, (uint8_t)port); win32_mem_write8(adr + 0x11, (uint8_t)(port >> 8));
+}
+}  // namespace
+
+// 0x77fa10(candidate, netadr* out) -> al. Seven callers: the prober and the party code on both sides.
+extern "C" __attribute__((used)) void* bo2_lan_associate(State* s, uint32_t pc, void* mem) {
+    (void)pc;
+    const uint32_t ret = win32_mem_read32(s->gpr.rsp.dword);
+    const uint32_t cand = win32_mem_read32(s->gpr.rsp.dword + 4), out = win32_mem_read32(s->gpr.rsp.dword + 8);
+    uint32_t ip_be = 0; uint16_t port_be = 0;
+    uint32_t al;
+    if (g_lan && cand && out && (lan_xnaddr_target(cand + 8, ip_be, port_be) || lan_xnaddr_real(cand + 8, ip_be, port_be))) {
+        write_ip_netadr(out, ip_be, port_be);
+        al = 1;
+        fprintf(stderr, "[LAN] associate (from 0x%08x) -> %u.%u.%u.%u:%u\n", ret, ip_be & 0xff, ip_be >> 8 & 0xff,
+                ip_be >> 16 & 0xff, ip_be >> 24, ntohs(port_be));
+    } else {
+        guest_call(s, LAN_XNADDR_BEGIN, {cand, cand + 0x2d});
+        al = guest_call(s, LAN_XNADDR_TO_ADR, {out, cand + 8, cand}) & 0xffu;
+        if (g_lan) {
+            std::string hex;
+            for (uint32_t i = 0; cand && i < 46; i++) { char h[4]; snprintf(h, sizeof h, "%02x", win32_mem_read8(cand + i)); hex += h; }
+            fprintf(stderr, "[LAN] associate (from 0x%08x) unknown XNADDR, game says %u: %s\n", ret, al, hex.c_str());
+        }
+    }
+    s->gpr.rax.dword = (s->gpr.rax.dword & 0xFFFFFF00u) | al;
+    s->gpr.rsp.dword += 4;                                  // ret
+    return mem;
+}
+
+// 0x579780: prober in eax -> 1 associated, 2 failed, 0 pending.
+extern "C" __attribute__((used)) void* bo2_lan_assoc_poll(State* s, uint32_t pc, void* mem) {
+    (void)pc;
+    const uint32_t prober = s->gpr.rax.dword, adr = prober + PROBER_ADR;
+    uint32_t r;
+    if (g_lan && win32_mem_read32(adr + 8) == NA_IP) {
+        r = 1;
+    } else {
+        const uint32_t st = guest_call(s, LAN_ASSOC_STATUS, {adr});
+        r = st == 2 ? guest_call(s, LAN_ASSOC_DONE, {}, prober, true) : (st == 3 ? 2u : 0u);
+    }
+    s->gpr.rax.dword = r;
+    s->gpr.rsp.dword += 4;                                  // ret
+    return mem;
+}
+
+// `!lanjoin <ip>[:port]` (BO2_CMDPIPE): join the party of the copy at that address, as an accepted invite would.
+extern "C" void bo2_lan_join(State* s, const char* addr) {
+    char host[64] = {};
+    unsigned port = 4976;
+    if (sscanf(addr, "%63[^:]:%u", host, &port) < 1) return;
+    in_addr ia{};
+    if (!g_lan || inet_pton(AF_INET, host, &ia) != 1 || !lan_private(ntohl(ia.s_addr))) {
+        fprintf(stderr, "[LAN] lanjoin %s refused (BO2_LAN off or not a private address)\n", addr);
+        return;
+    }
+    for (uint32_t i = 0; i < LAN_INVITE_SIZE; i++) win32_mem_write8(LAN_INVITE_BLOCK + i, 0);
+    for (uint32_t i = 0; i < 4; i++) win32_mem_write8(LAN_INVITE_BLOCK + 8 + i, LAN_XNADDR_TAG[i]);
+    win32_mem_write32(LAN_INVITE_BLOCK + 12, ia.s_addr);
+    const uint16_t pbe = htons((uint16_t)port);
+    win32_mem_write8(LAN_INVITE_BLOCK + 16, (uint8_t)pbe); win32_mem_write8(LAN_INVITE_BLOCK + 17, (uint8_t)(pbe >> 8));
+    for (uint32_t i = 0; i < 6; i++) win32_mem_write8(LAN_INVITE_FLAGS + i, 0);
+    fprintf(stderr, "[LAN] lanjoin %s:%u -> Live_HandleInvite\n", host, port);
+    guest_call(s, LAN_HANDLE_INVITE, {}, 0, true);
+}
+
+// ---- BO2_LAN, the game's own menus: HOST LAN GAME and JOIN WITH CODE ----
+// The menus are Lua (scripts/lua/lan_menus.lua) run by the game's own `execlua` command, which looks the file up with
+// DB_FindXAssetHeader(0x29, name) (t6mp 0x938710). bo2_regles_find (match_rules.cpp) hooks that lookup and asks
+// bo2_lan_luafile first:
+//   "bo2lan.lua"               the menus, with this copy's join code prepended;
+//   "bo2lan_join_<code>.lua"   what JOIN WITH CODE runs: the code becomes `!lanjoin <ip>` in the command queue.
+// A join code is the host's IPv4 and a CRC-8 of it, 40 bits, in 8 Crockford base32 characters (XXXX-XXXX), the
+// format bo2-360-nx uses (github.com/AlvaroEPena/bo2-360-nx, GPL-3.0).
+namespace {
+constexpr uint32_t LUA_SECURE_MODE = 0x11cu;                // [global+0x11c] == 2 refuses source text (0x92879e)
+constexpr char CROCKFORD[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+uint32_t g_secure_at = 0, g_secure_old = 0;
+std::set<uint32_t> g_lua_unread;                            // served headers execlua has not read yet
+
+uint8_t crc8(const uint8_t* p, size_t n) {
+    uint8_t c = 0;
+    for (size_t i = 0; i < n; i++) {
+        c ^= p[i];
+        for (int b = 0; b < 8; b++) c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x07) : (uint8_t)(c << 1);
+    }
+    return c;
+}
+
+std::string lan_code(uint32_t ip) {
+    const uint8_t b[4] = {(uint8_t)(ip >> 24), (uint8_t)(ip >> 16), (uint8_t)(ip >> 8), (uint8_t)ip};
+    const uint64_t v = (uint64_t)ip << 8 | crc8(b, 4);
+    std::string s;
+    for (int i = 7; i >= 0; i--) s += CROCKFORD[(v >> (5 * i)) & 31];
+    return s.substr(0, 4) + "-" + s.substr(4);
+}
+
+bool lan_code_ip(const std::string& code, uint32_t& ip) {
+    uint64_t v = 0;
+    int n = 0;
+    for (char c : code) {
+        c = (char)toupper((unsigned char)c);
+        if (c == '-' || c == ' ' || c == '_') continue;
+        if (c == 'O') c = '0';
+        if (c == 'I' || c == 'L') c = '1';
+        const char* f = c ? strchr(CROCKFORD, c) : nullptr;
+        if (!f) return false;
+        v = v << 5 | (uint64_t)(f - CROCKFORD);
+        n++;
+    }
+    if (n != 8) return false;
+    ip = (uint32_t)(v >> 8);
+    const uint8_t b[4] = {(uint8_t)(ip >> 24), (uint8_t)(ip >> 16), (uint8_t)(ip >> 8), (uint8_t)ip};
+    return crc8(b, 4) == (uint8_t)v;
+}
+
+// A LuaFile asset {name, len, buffer} in guest memory. The frontend state refuses source text while its secure mode
+// is 2, so the mode is held at 0 until the next message pump (bo2_lan_tick), after execlua has compiled the file.
+// Served files are kept (the menus are served every few seconds): same name and text, same guest copy.
+uint32_t serve_lua(const std::string& name, const std::string& src) {
+    static std::map<std::string, std::pair<std::string, uint32_t>> served;
+    auto it = served.find(name);
+    uint32_t hdr = it != served.end() && it->second.first == src ? it->second.second : 0;
+    if (!hdr) {
+        const uint32_t buf = win32_guest_alloc((uint32_t)src.size() + 1, 16);
+        const uint32_t nm = win32_guest_alloc((uint32_t)name.size() + 1, 4);
+        hdr = win32_guest_alloc(12, 4);
+        if (!buf || !nm || !hdr) return 0;
+        for (size_t i = 0; i <= src.size(); i++) win32_mem_write8(buf + (uint32_t)i, i < src.size() ? (uint8_t)src[i] : 0);
+        for (size_t i = 0; i <= name.size(); i++) win32_mem_write8(nm + (uint32_t)i, i < name.size() ? (uint8_t)name[i] : 0);
+        win32_mem_write32(hdr, nm);
+        win32_mem_write32(hdr + 4, (uint32_t)src.size());
+        win32_mem_write32(hdr + 8, buf);
+        served[name] = {src, hdr};
+    }
+    g_lua_unread.insert(hdr);
+    const uint32_t L = win32_mem_read32(LUA_STATE);
+    const uint32_t g = L ? win32_mem_read32(L + 8) : 0;
+    if (g && !g_secure_at && win32_mem_read32(g + LUA_SECURE_MODE) == 2) {
+        g_secure_at = g + LUA_SECURE_MODE;
+        g_secure_old = 2;
+        win32_mem_write32(g_secure_at, 0);
+    }
+    return hdr;
+}
+
+#include "lan_menus_lua.inc"   // tools/embed_lua.py scripts/lua/lan_menus.lua runtime/win32/lan_menus_lua.inc kLanMenusLua
+
+// The host's LAN GAME switch (Custom Games), remembered between sessions: ~/.bo2-native/lan_host exists when on.
+std::string lan_host_file() {
+    const char* home = getenv("HOME");
+    return std::string(home ? home : "") + "/.bo2-native/lan_host";
+}
+bool lan_host_on() { return access(lan_host_file().c_str(), F_OK) == 0; }
+void lan_host_set(bool on) {
+    if (on) { if (FILE* f = fopen(lan_host_file().c_str(), "w")) fclose(f); }
+    else unlink(lan_host_file().c_str());
+}
+std::chrono::steady_clock::time_point g_join_at{};             // the last code typed in JOIN LAN GAME
+
+std::string lan_menus_source() {
+    std::string src(kLanMenusLua, sizeof kLanMenusLua - 1);
+    if (const char* f = bo2_getenv("BO2_LAN_LUA")) {          // development: the script straight from the tree
+        src.clear();
+        if (FILE* fp = fopen(f, "rb")) {
+            char b[4096];
+            for (size_t n; (n = fread(b, 1, sizeof b, fp)) > 0;) src.append(b, n);
+            fclose(fp);
+        }
+    }
+    const std::string overlay = lan_overlay_ip() ? "\"" + lan_code(lan_overlay_ip()) + "\"" : "nil";
+    return "local bo2lanCode = \"" + lan_code(lan_advertised_ip()) + "\"\nlocal bo2lanOverlayCode = " + overlay +
+           "\nlocal bo2lanHost = " + (lan_host_on() ? "true" : "false") + "\n" + src;
+}
+}  // namespace
+
+// 0 lets the game's own lookup run.
+extern "C" uint32_t bo2_lan_luafile(uint32_t namep) {
+    if (!g_lan) return 0;
+    char nm[1024] = {};
+    for (uint32_t i = 0; i + 1 < sizeof nm && (nm[i] = (char)win32_mem_read8(namep + i)) != 0; i++) {}
+    const std::string name(nm);
+    static const std::string kLog = "bo2lanlog_";            // the menus' log lines (lan_menus.lua log()), hex-encoded
+    if (name.rfind(kLog, 0) == 0) {
+        std::string t;
+        for (size_t i = kLog.size(); i + 1 < name.size() && name[i] != '.'; i += 2) t += (char)strtol(name.substr(i, 2).c_str(), nullptr, 16);
+        fprintf(stderr, "[LAN-LUA-LOG] %s\n", t.c_str());
+        return serve_lua(name, "");
+    }
+    if (name == "bo2lan.lua") {
+        fprintf(stderr, "[LAN] menus served (code %s, overlay %s)\n", lan_code(lan_advertised_ip()).c_str(),
+                lan_overlay_ip() ? lan_code(lan_overlay_ip()).c_str() : "none");
+        return serve_lua(name, lan_menus_source());
+    }
+    std::string cmd = name;                                   // the menus' requests: bo2lan_<what>[.lua]
+    if (cmd.size() > 4 && cmd.compare(cmd.size() - 4, 4, ".lua") == 0) cmd.resize(cmd.size() - 4);
+    if (cmd == "bo2lan_host_1" || cmd == "bo2lan_host_0") {   // the host's LAN GAME switch
+        lan_host_set(cmd.back() == '1');
+        lan_set_open(cmd.back() == '1');
+        return serve_lua(name, "");
+    }
+    if (cmd == "bo2lan_open") { lan_set_open(lan_host_on()); return serve_lua(name, ""); }   // host's Custom Games
+    if (cmd == "bo2lan_close") {                              // back at the main menu
+        if (std::chrono::steady_clock::now() - g_join_at > std::chrono::seconds(60)) lan_set_open(false);
+        return serve_lua(name, "");
+    }
+    static const std::string kJoin = "bo2lan_join_";
+    if (cmd.rfind(kJoin, 0) != 0) return 0;
+    const std::string code = cmd.substr(kJoin.size());
+    uint32_t ip = 0;
+    std::string reply = "local s = rawget(LUI, \"bo2lan\") if s and s.joinResult then pcall(s.joinResult, false) end";
+    if (lan_code_ip(code, ip) && lan_private(ip)) {
+        char join[48];
+        snprintf(join, sizeof join, "!lanjoin %u.%u.%u.%u", ip >> 24, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255);
+        g_join_at = std::chrono::steady_clock::now();
+        lan_set_open(true);
+        bo2_cmd_queue(join);
+        reply = "local s = rawget(LUI, \"bo2lan\") if s and s.joinResult then pcall(s.joinResult, true) end";
+    }
+    fprintf(stderr, "[LAN] join code %s -> %s\n", code.c_str(), reply.c_str());
+    return serve_lua(name, reply);
+}
+
+// The luafile reader (t6mp 0x9386b0, tools/boot.py redirects it here): reader(L, asset, size_t* size) gives the whole
+// buffer on every call, which ends a bytecode load but never a source one. A file served above goes once, then EOF.
+// Every other asset gets the original, rewritten here: *size = len, and when the dvar at [0x2484924] is set the
+// buffer goes through 0x7c5a90, which folds it into the running value at [0x3327cc8].
+extern "C" __attribute__((used)) void* bo2_lan_lua_read(State* s, uint32_t pc, void* mem) {
+    (void)pc;
+    const uint32_t esp = s->gpr.rsp.dword, hdr = win32_mem_read32(esp + 8), size = win32_mem_read32(esp + 12);
+    uint32_t ret = 0;
+    if (hdr) {
+        bool ours = true;                                   // a name served by bo2_lan_luafile
+        for (uint32_t i = 0; i < 6 && ours; i++) ours = win32_mem_read8(win32_mem_read32(hdr) + i) == (uint8_t)"bo2lan"[i];
+        const bool first = g_lua_unread.erase(hdr) != 0;
+        const uint32_t len = ours && !first ? 0 : win32_mem_read32(hdr + 4);
+        win32_mem_write32(size, len);
+        if (len && !ours) {
+            const uint32_t dv = win32_mem_read32(LUA_READ_DVAR);
+            if (dv && win32_mem_read32(dv + 0x10) == 1 && win32_mem_read8(dv + 0x18))
+                win32_mem_write32(LUA_READ_SUM, guest_call(s, LUA_READ_FOLD, {win32_mem_read32(hdr + 8), len, win32_mem_read32(LUA_READ_SUM)}));
+        }
+        ret = len ? win32_mem_read32(hdr + 8) : 0;
+    }
+    s->gpr.rax.dword = ret;
+    s->gpr.rsp.dword = esp + 4;                             // ret
+    return mem;
+}
+
+// Called on every message pump: puts back the secure mode serve_lua lowered, and every few seconds runs
+// `execlua bo2lan.lua` through Cbuf_AddText (t6mp 0x6bad90). The game reloads its menu scripts (the front end after a
+// match, the match's own), which drops the wrappers; the script puts back only what is missing.
+extern "C" void bo2_lan_tick(State* s) {
+    if (g_secure_at) {
+        win32_mem_write32(g_secure_at, g_secure_old);
+        g_secure_at = 0;
+    }
+    if (!g_lan || !win32_mem_read32(LUA_STATE)) return;
+    static auto next = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now();
+    if (now < next) return;
+    next = now + std::chrono::seconds(3);
+    static const char kCmd[] = "execlua bo2lan.lua\n";
+    static uint32_t text = 0;
+    if (!text && (text = win32_guest_alloc(sizeof kCmd, 4)) != 0)
+        for (uint32_t i = 0; i < sizeof kCmd; i++) win32_mem_write8(text + i, (uint8_t)kCmd[i]);
+    if (text) guest_call(s, CBUF_ADD_TEXT, {0, text});
+}
+#else
+extern "C" void bo2_lan_join(State*, const char*) { fprintf(stderr, "[LAN] lanjoin: multiplayer and Zombies only\n"); }
+extern "C" uint32_t bo2_lan_luafile(uint32_t) { return 0; }
+extern "C" void bo2_lan_tick(State*) {}
+#endif
+

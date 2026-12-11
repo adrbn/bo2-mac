@@ -17,8 +17,9 @@ MODE=${1:-campagne}; shift
 NOM=${BO2_NAME:+BO2_NAME=$BO2_NAME}
 case "$MODE:${BO2_PANNEAU:-0}" in
   campagne:*) exec scripts/play_steam.sh sp ${NOM:+"$NOM"} "$@" ;;
-  zombies:*)  set -- BO2_SPLIT=1 "$@"   # split screen armed; a second pad joins player 2 in the lobby
+  zombies:*)  set -- BO2_SPLIT=1 BO2_LAN=1 "$@"   # split screen armed (a second pad joins player 2 in the lobby); LAN play
               exec scripts/play_steam.sh zm ${NOM:+"$NOM"} "$@" ;;
-  multi:*)    exec scripts/play_steam.sh mp ${NOM:+"$NOM"} "$@" ;;
+  multi:*)    set -- BO2_LAN=1 "$@"   # LAN play: JOIN LAN GAME and the host's LAN GAME switch, in the game's own menus
+              exec scripts/play_steam.sh mp ${NOM:+"$NOM"} "$@" ;;
   *) echo "unknown mode: $MODE (campagne, zombies or multi)" >&2; exit 2 ;;
 esac
