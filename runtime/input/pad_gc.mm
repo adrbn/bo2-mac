@@ -131,9 +131,14 @@ Gamepad etat(GCExtendedGamepad* g) {
 }
 
 // Vibration (XInputSetState): the left motor (low, heavy) on the left handle, the right one (high, light) on the right,
-// each a looping continuous haptic whose intensity follows the game's value. Player 1's pad only.
+// each a continuous haptic whose intensity follows the game's value. Player 1's pad only.
+// Plain pattern players only: on macOS 27 a controller engine refuses advanced players (createAdvancedPlayerWithPattern
+// fails with NSCocoaErrorDomain 4097, gamecontrollerd.haptics; seen on a DualSense over Bluetooth), so no looping:
+// a fresh 30 s player is started when the rumble starts, or when the previous one is about to run out.
+// ponytail: a value held unchanged past 30 s goes quiet (renewal happens on changes); add a timer if that shows up.
 // ponytail: no rumble for split screen player 2 (XInputSetState idx 1); add it when someone asks.
-struct Moteur { CHHapticEngine* e = nil; id<CHHapticAdvancedPatternPlayer> p = nil; bool joue = false; };
+constexpr double kVibDuree = 30;   // seconds, the longest continuous haptic event
+struct Moteur { CHHapticEngine* e = nil; CHHapticPattern* pat = nil; id<CHHapticPatternPlayer> p = nil; double debut = 0; };
 Moteur g_vib[2];
 uint16_t g_vib_val[2] = {0, 0};
 
@@ -142,28 +147,37 @@ Moteur creer_moteur(GCController* c, GCHapticsLocality loc, float nettete) {
     if (!c.haptics || ![c.haptics.supportedLocalities containsObject:loc]) return m;
     CHHapticEngine* e = [c.haptics createEngineWithLocality:loc];
     NSError* err = nil;
-    if (!e || ![e startAndReturnError:&err]) return m;
-    e.playsHapticsOnly = YES;
     CHHapticEvent* ev = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous parameters:@[
         [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:1.0f],
         [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:nettete]]
-        relativeTime:0 duration:30];
+        relativeTime:0 duration:kVibDuree];
     CHHapticPattern* pat = [[CHHapticPattern alloc] initWithEvents:@[ev] parameters:@[] error:&err];
-    id<CHHapticAdvancedPatternPlayer> p = pat ? [e createAdvancedPlayerWithPattern:pat error:&err] : nil;
-    if (!p) return m;
-    p.loopEnabled = YES;
-    m.e = e; m.p = p;
+    if (e && pat && [e startAndReturnError:&err] && [e createPlayerWithPattern:pat error:&err]) {   // test player, unused
+        e.playsHapticsOnly = YES;
+        m.e = e; m.pat = pat;
+    } else {
+        fprintf(stderr, "[PAD] vibration %s: %s\n", loc.UTF8String,
+                err ? err.description.UTF8String : e ? "no pattern" : "no engine");
+    }
     return m;
 }
 
 void vibrer_moteur(int k, uint16_t v) {   // on g_file
     Moteur& m = g_vib[k];
-    if (!m.p) return;
+    if (!m.pat) return;
     NSError* err = nil;
-    if (!v) { if (m.joue) [m.p stopAtTime:CHHapticTimeImmediate error:&err]; m.joue = false; return; }
-    if (!m.joue) {
+    if (!v) { [m.p stopAtTime:CHHapticTimeImmediate error:&err]; m.p = nil; return; }
+    const double t = CFAbsoluteTimeGetCurrent();
+    if (!m.p || t - m.debut > kVibDuree - 1) {
+        [m.p stopAtTime:CHHapticTimeImmediate error:&err];
         [m.e startAndReturnError:&err];   // the engine may have been stopped by the system (app in the background)
-        m.joue = [m.p startAtTime:CHHapticTimeImmediate error:&err];
+        m.p = [m.e createPlayerWithPattern:m.pat error:&err];
+        if (!m.p || ![m.p startAtTime:CHHapticTimeImmediate error:&err]) {
+            m.p = nil;
+            fprintf(stderr, "[PAD] vibration failed: %s\n", err ? err.description.UTF8String : "?");
+            return;
+        }
+        m.debut = t;
     }
     CHHapticDynamicParameter* d = [[CHHapticDynamicParameter alloc]
         initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl value:v / 65535.0f relativeTime:0];
@@ -176,7 +190,7 @@ void brancher_vibration(GCController* c) {   // on g_file
     g_vib[0] = creer_moteur(c, deux ? GCHapticsLocalityLeftHandle : GCHapticsLocalityDefault, 0.2f);
     g_vib[1] = deux ? creer_moteur(c, GCHapticsLocalityRightHandle, 0.8f) : Moteur{};
     g_vib_val[0] = g_vib_val[1] = 0;
-    fprintf(stderr, "[PAD] vibration: %s\n", !g_vib[0].p ? "none" : deux ? "two motors" : "one motor");
+    fprintf(stderr, "[PAD] vibration: %s\n", !g_vib[0].pat ? "none" : deux ? "two motors" : "one motor");
 }
 
 void brancher(GCController* c) {
@@ -370,7 +384,7 @@ extern "C" uint32_t bo2_pad_vibrer(uint32_t idx, uint16_t gauche, uint16_t droit
     if (idx != 0 || !g_branchee) return kNonBranchee;
     dispatch_async(g_file, ^{
         const uint16_t v[2] = {gauche, droite};
-        if (!g_vib[1].p) { uint16_t m = gauche > droite ? gauche : droite; if (m != g_vib_val[0]) vibrer_moteur(0, g_vib_val[0] = m); return; }
+        if (!g_vib[1].pat) { uint16_t m = gauche > droite ? gauche : droite; if (m != g_vib_val[0]) vibrer_moteur(0, g_vib_val[0] = m); return; }
         for (int i = 0; i < 2; i++) if (v[i] != g_vib_val[i]) vibrer_moteur(i, g_vib_val[i] = v[i]);
     });
     return kSucces;
