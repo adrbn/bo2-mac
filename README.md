@@ -356,7 +356,7 @@ already converted is kept. If it still fails, open an issue with the log it name
 6. **Together**: Grief and Turned, a cleaner split screen layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    then online play on community crossplay servers ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Later**: MetalFX, post-processing when the frame is presented, replacement textures loaded from the player's own
-   copy, and ray-traced shadows and ambient occlusion on Macs with hardware ray tracing (M3 and later).
+   copy, and ray-traced shadows and ambient occlusion on Macs with hardware ray tracing (M3 and later), then the Theater with recordings kept on the Mac.
 
 <details>
 <summary><b>Repository</b>: where everything is</summary>

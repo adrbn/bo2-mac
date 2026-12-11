@@ -380,7 +380,7 @@ nennt.
 6. **Gemeinsam**: Grief und Turned, ein saubereres Splitscreen-Layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    danach Onlinespiel auf Crossplay-Servern der Community ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Später**: MetalFX, Nachbearbeitung bei der Präsentation des Bildes, Ersatztexturen, geladen aus der eigenen Kopie
-   des Spielers, sowie Schatten und Umgebungsverdeckung per Raytracing auf Macs mit Hardware-Raytracing (M3 und neuer).
+   des Spielers, sowie Schatten und Umgebungsverdeckung per Raytracing auf Macs mit Hardware-Raytracing (M3 und neuer), danach das Theater mit Aufnahmen, die auf dem Mac bleiben.
 
 <details>
 <summary><b>Repository</b>: wo alles liegt</summary>

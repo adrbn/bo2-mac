@@ -354,7 +354,7 @@ scripts/make_app.sh --from-source
 6. **함께**: Grief와 Turned, 더 깔끔한 분할 화면 레이아웃([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    그다음 커뮤니티 크로스플레이 서버에서의 온라인 플레이([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **나중에**: MetalFX, 프레임을 표시할 때의 포스트 프로세싱, 플레이어 본인의 사본에서 불러오는 교체 텍스처, 하드웨어 레이
-   트레이싱을 지원하는 Mac(M3 이후)에서의 레이 트레이싱 그림자와 앰비언트 오클루전.
+   트레이싱을 지원하는 Mac(M3 이후)에서의 레이 트레이싱 그림자와 앰비언트 오클루전, 그다음 Mac에 녹화를 저장하는 Theater.
 
 <details>
 <summary><b>저장소</b>: 무엇이 어디에 있는지</summary>

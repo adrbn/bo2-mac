@@ -375,7 +375,7 @@ convertido é mantido. Se ainda assim falhar, abra uma issue com o log que ele i
    depois jogo online em servidores crossplay da comunidade ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Mais tarde**: MetalFX, pós-processamento na apresentação do quadro, texturas de substituição carregadas a partir
    da cópia do próprio jogador, e sombras e oclusão de ambiente com ray tracing nos Macs que têm ray tracing por
-   hardware (M3 e posteriores).
+   hardware (M3 e posteriores), depois o Theater com gravações guardadas no Mac.
 
 <details>
 <summary><b>Repositório</b>: onde está cada coisa</summary>

@@ -347,7 +347,7 @@ scripts/make_app.sh --from-source
 6. **一起玩**：Grief 和 Turned、更整洁的分屏布局（[#14](https://github.com/adrbn/bo2-mac/issues/14)），
    之后是在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
 7. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac
-   （M3 及更新机型）上用光线追踪实现的阴影和环境光遮蔽。
+   （M3 及更新机型）上用光线追踪实现的阴影和环境光遮蔽，然后是把录像保存在 Mac 上的 Theater。
 
 <details>
 <summary><b>仓库</b>：各部分在哪里</summary>

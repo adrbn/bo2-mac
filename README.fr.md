@@ -361,7 +361,7 @@ Ce qui est déjà converti est conservé. Si cela échoue encore, ouvrez une iss
 6. **Ensemble** : Grief et Turned, une disposition plus propre de l'écran partagé ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    puis le jeu en ligne sur des serveurs crossplay de la communauté ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Plus tard** : MetalFX, le post-traitement à la présentation de l'image, des textures de remplacement chargées depuis la copie du
-   joueur, et des ombres et une occlusion ambiante en ray tracing sur les Mac qui l'ont en matériel (M3 et suivants).
+   joueur, et des ombres et une occlusion ambiante en ray tracing sur les Mac qui l'ont en matériel (M3 et suivants), puis le Theater avec des enregistrements gardés sur le Mac.
 
 <details>
 <summary><b>Dépôt</b> : où se trouve chaque chose</summary>

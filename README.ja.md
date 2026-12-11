@@ -364,7 +364,7 @@ scripts/make_app.sh --from-source
 6. **一緒に**: Grief と Turned、より整った画面分割のレイアウト([#14](https://github.com/adrbn/bo2-mac/issues/14))、
    その後、コミュニティのクロスプレイサーバーでのオンラインプレイ([#17](https://github.com/adrbn/bo2-mac/issues/17))。
 7. **その先**: MetalFX、フレーム提示時のポストプロセス、プレイヤー自身のコピーから読み込む差し替えテクスチャ、
-   ハードウェアレイトレーシング対応の Mac(M3 以降)でのレイトレーシングによる影とアンビエントオクルージョン。
+   ハードウェアレイトレーシング対応の Mac(M3 以降)でのレイトレーシングによる影とアンビエントオクルージョン、その後 Mac に録画を保存する Theater。
 
 <details>
 <summary><b>リポジトリ</b>: どこに何があるか</summary>
