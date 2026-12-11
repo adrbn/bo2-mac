@@ -22,6 +22,7 @@
 > affiliated with Activision, Treyarch or Microsoft. To play, buy the game. Beta: read [what has and has not been proven](docs/PRERELEASE.md).
 
 <a name="three-steps"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-steps-light.svg">
   <img src="docs/assets/art/title-steps-dark.svg" alt="Three steps" height="76">
@@ -54,6 +55,7 @@ bottom half of the screen, like on a console (about 28 fps on an M1). Both are e
 <img src="docs/assets/art/stats.svg" alt="150,000 functions translated. 0 lines of Wine. 1 native process." width="100%">
 
 <a name="how-it-works"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-how-light.svg">
   <img src="docs/assets/art/title-how-dark.svg" alt="How it works" height="76">
@@ -149,6 +151,7 @@ Frame rate counts the images really presented to the screen, checked against the
 </details>
 
 <a name="findings"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-found-light.svg">
   <img src="docs/assets/art/title-found-dark.svg" alt="What we found" height="76">
@@ -248,6 +251,7 @@ flattering conclusion. This is one game, months of work and heavy manual interve
 </details>
 
 <a name="install"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-install-light.svg">
   <img src="docs/assets/art/title-install-dark.svg" alt="Install" height="76">
@@ -292,6 +296,7 @@ above and the SHA-256 check tell you at once whether a file is right. Never shar
 plays when you own it and its files are in your game folder.
 
 <a name="limits"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-limits-light.svg">
   <img src="docs/assets/art/title-limits-dark.svg" alt="Limits" height="76">
@@ -314,6 +319,7 @@ plays when you own it and its files are in your game folder.
   `afplay -t 1 /System/Library/Sounds/Tink.aiff` takes about 1 s; restarting the Mac fixes it.
 
 <a name="roadmap"></a>
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/title-next-light.svg">
   <img src="docs/assets/art/title-next-dark.svg" alt="What's next" height="76">
