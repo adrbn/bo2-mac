@@ -13,8 +13,8 @@
 // Correspondance par POSITION (comme le pilote Xbox de Windows et Steam Input) : Croix = A,
 // Rond = B, Carre = X, Triangle = Y ; Options = START, Creer = BACK ; L1/R1 = epaules ;
 // L2/R2 = gachettes 0..255 ; sticks -32768..32767, Y vers le haut positif (GameController aussi).
-// Les zones mortes sont celles du JEU (XINPUT_GAMEPAD_*_THUMB_DEADZONE lues par lui) : on rend la
-// valeur brute, sans en ajouter.
+// The game applies its own radial stick deadzone (20% of the throw); stick_deadzone.h hands it values
+// that leave only our small one (BO2_STICK_DEADZONE, 0.08 by default). Scripted pads stay raw.
 //
 // Fils : GameController livre ses changements sur une file serie dediee (handlerQueue), jamais sur
 // le fil AppKit (occupe par la pompe de rendu). L'etat est une photo sous mutex ; le fil invite la
@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "../win32/bo2_getenv.h"
+#include "stick_deadzone.h"
 
 extern "C" void bo2_cmd_queue(const char* cmd);   // win32_runtime.cpp : file des commandes console
 
@@ -75,9 +76,14 @@ bool split_on() { static const bool on = bo2_getenv("BO2_SPLIT") != nullptr; ret
 std::chrono::steady_clock::time_point g_top;
 bool g_top_donne = false;
 
-int16_t axe(float v) {
-    v = v < -1.f ? -1.f : v > 1.f ? 1.f : v;
-    return (int16_t)(v < 0 ? v * 32768.f : v * 32767.f);
+// BO2_STICK_DEADZONE=<0..0.5>: our radial stick deadzone, for worn sticks that drift past the default.
+float stick_deadzone() {
+    static const float dz = [] {
+        const char* s = bo2_getenv("BO2_STICK_DEADZONE");
+        const float v = s ? strtof(s, nullptr) : stick::kDeadzone;
+        return v >= 0.f && v <= 0.5f ? v : stick::kDeadzone;
+    }();
+    return dz;
 }
 uint8_t gachette(float v) {
     v = v < 0.f ? 0.f : v > 1.f ? 1.f : v;
@@ -116,8 +122,8 @@ Gamepad etat(GCExtendedGamepad* g) {
     b(g.leftShoulder, XI_LSHOULDER); b(g.rightShoulder, XI_RSHOULDER);
     b(g.buttonA, XI_A); b(g.buttonB, XI_B); b(g.buttonX, XI_X); b(g.buttonY, XI_Y);
     e.lt = gachette(g.leftTrigger.value);  e.rt = gachette(g.rightTrigger.value);
-    e.lx = axe(g.leftThumbstick.xAxis.value);  e.ly = axe(g.leftThumbstick.yAxis.value);
-    e.rx = axe(g.rightThumbstick.xAxis.value); e.ry = axe(g.rightThumbstick.yAxis.value);
+    stick::to_xinput(g.leftThumbstick.xAxis.value, g.leftThumbstick.yAxis.value, stick_deadzone(), e.lx, e.ly);
+    stick::to_xinput(g.rightThumbstick.xAxis.value, g.rightThumbstick.yAxis.value, stick_deadzone(), e.rx, e.ry);
     return e;
 }
 
