@@ -1,0 +1,20 @@
+{
+  "on_your_mac": "no seu Mac",
+  "download": "Baixar",
+  "watch": "Ver em ação",
+  "together": "Jogar juntos",
+  "together_tagline": "Um código, e seus amigos entram",
+  "together_where": "Mesma rede, ou de qualquer lugar pelo Tailscale",
+  "modes": {"campaign": "Campanha", "zombies": "Zombies", "multiplayer": "Multiplayer"},
+  "titles": {"steps": "Três passos", "how": "Como funciona", "found": "O que descobrimos",
+             "next": "O que vem aí", "install": "Instalação", "limits": "Limites"},
+  "steps": ["Baixe o app", "Aponte para a Steam", "Jogue"],
+  "how": ["Verificação", "Elevação", "Dobra", "Runtime", "Threads"],
+  "found": [["43 → 58", "A GPU recebia o mapa inteiro a cada quadro"],
+            ["8 → 0", "Um modo de arredondamento sacudia a câmera"],
+            ["12 → 0", "Nosso próprio log causava os engasgos"]],
+  "next": [["Agora", ["Dois Macs juntos"]],
+           ["Em breve", ["Sem espera de shaders", "Acima de 60 a 120 Hz", "Vibração"]],
+           ["Depois", ["Grief e Turned", "Servidores crossplay"]]],
+  "stats": [["150.000", "funções traduzidas"], ["0", "linhas de Wine"], ["1", "processo nativo"]]
+}

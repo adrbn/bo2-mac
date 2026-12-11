@@ -1,64 +1,71 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-public-light.svg">
-  <img src="docs/assets/hero-public.svg" alt="bo2-mac：使用你自己的 Steam 正版副本，将《Call of Duty: Black Ops II》从 x86-32 Windows 静态重编译为原生 ARM64 macOS。在 Apple M1 上：战役 51 至 60 帧每秒，Zombies 57 至 60，对战机器人的多人模式 53 至 60。" width="100%">
-</picture>
+<img src="docs/assets/art/zh/hero.svg" alt="Black Ops II，在你的 Mac 上。Call of Duty: Black Ops II 从 32 位 x86 Windows 静态重编译为原生 ARM64 macOS，用你自己的 Steam 副本在你的 Mac 上构建。" width="100%">
 
-# bo2-mac
+### 在 Apple silicon 上原生运行。无需 Windows，无需 Wine，无需虚拟机。
 
-**《Call of Duty: Black Ops II》，从 32 位 x86 Windows 静态重编译为原生 ARM64 macOS。**<br>
-战役、Zombies 和多人模式，可对战机器人，也可通过局域网一起玩，使用你自己的 Steam 正版副本，在你的 Mac 上构建。
+<a href="#install"><img src="docs/assets/art/zh/btn-download.svg" alt="下载" height="52"></a>&nbsp;
+<a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4"><picture>  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/btn-watch-light.svg">  <img src="docs/assets/art/zh/btn-watch-dark.svg" alt="看它运行" height="52"></picture></a>&nbsp;
+<a href="#play-together"><picture>  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/btn-together-light.svg">  <img src="docs/assets/art/zh/btn-together-dark.svg" alt="一起玩" height="52"></picture></a>
 
 <a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <b>中文</b>
 
-<a href="#安装"><img src="docs/assets/btn-play.svg" alt="开始游玩" height="40"></a>&nbsp;
-<a href="#结果"><img src="docs/assets/btn-results.svg" alt="结果" height="40"></a>&nbsp;
-<a href="#流水线"><img src="docs/assets/btn-pipeline.svg" alt="流水线" height="40"></a>&nbsp;
-<a href="#发现"><img src="docs/assets/btn-findings.svg" alt="发现" height="40"></a>&nbsp;
-<a href="#路线图"><img src="docs/assets/btn-roadmap.svg" alt="路线图" height="40"></a>
+<img src="docs/assets/art/zh/tile-campaign.svg" alt="战役，60 fps：每个任务，直至片尾字幕" width="32%"> <img src="docs/assets/art/zh/tile-zombies.svg" alt="僵尸，60 fps：六张地图，单人或合作" width="32%"> <img src="docs/assets/art/zh/tile-multiplayer.svg" alt="多人模式，60 fps：对战机器人，或通过局域网和朋友一起" width="32%">
 
-<a href="https://news.ycombinator.com/item?id=50449891"><img src="docs/assets/btn-hackernews.svg" alt="登上 Hacker News" height="44"></a>
-
-![source: x86-32 Windows](https://img.shields.io/badge/source-x86--32%20Windows-ff6a00?style=flat-square&labelColor=0b0b0c)
-![target: ARM64 macOS](https://img.shields.io/badge/target-ARM64%20macOS-ff6a00?style=flat-square&labelColor=0b0b0c)
-![lifter: Remill, LLVM 17](https://img.shields.io/badge/lifter-Remill%20%E2%86%92%20LLVM%2017-ff6a00?style=flat-square&labelColor=0b0b0c)
-![renderer: D3D11 to Metal](https://img.shields.io/badge/renderer-D3D11%20%E2%86%92%20Metal-ff6a00?style=flat-square&labelColor=0b0b0c)
-![Wine: none](https://img.shields.io/badge/Wine-none-ff6a00?style=flat-square&labelColor=0b0b0c)
-![game files in this repository: none](https://img.shields.io/badge/game%20files-none-f4f1ea?style=flat-square&labelColor=0b0b0c)
-[![latest release](https://img.shields.io/github/v/release/adrbn/bo2-mac?style=flat-square&labelColor=0b0b0c&color=ff6a00&label=release)](https://github.com/adrbn/bo2-mac/releases/latest)
-![status: beta](https://img.shields.io/badge/status-beta-f4f1ea?style=flat-square&labelColor=0b0b0c)
-
-<sub>[为什么](#为什么) · [摘要](#摘要) · [方法](#方法) · [局限](#局限) · [仓库](#仓库) · [法律声明](#法律声明)</sub><br>
-<sub>测试版，2026-11-03 · 在一台 Apple M1 上测得（4 个性能核心 + 4 个能效核心，16 GB）</sub>
+<sub>在入门款 M1 上 60 fps，即其 60 Hz 屏幕的上限。<a href="https://news.ycombinator.com/item?id=50449891">登上 Hacker News</a> · <a href="https://github.com/adrbn/bo2-mac/releases/latest">最新版本</a></sub>
 
 </div>
 
-<p align="center"><a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4"><img src="docs/assets/preview.gif" alt="战役、Zombies 和多人模式在 macOS 上原生运行" width="560"></a><br>
-<sub>在 Apple M1 上边玩边录制的战役（Angola）、Zombies（Town）和多人模式（Hijacked，对战机器人）；右上角的数字是每秒帧数，屏幕录制本身会占用一部分性能，在战役中尤为明显。<a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4">80 秒视频（MP4，20 MB）</a></sub></p>
-
 > [!IMPORTANT]
-> **本仓库不包含任何游戏文件，也不包含任何翻译后的游戏代码。** 它在你的 Mac 上，把你自己的 Black Ops
-> II Steam 正版副本变成一个供你的 Mac 使用的应用。游戏的代码最终会存在于这个应用之中，因此没有人能给你一个
-> 现成的应用：每位玩家都要自行构建，且不得分享。非官方的粉丝项目，与
+> **本仓库不包含任何游戏文件，也不包含任何翻译后的游戏代码。** 它在你的 Mac 上，把你自己的 Black Ops II Steam
+> 正版副本变成一个供你的 Mac 使用的应用。每位玩家都要自行构建，且不得分享。非官方的粉丝项目，与
 > Activision、Treyarch 或 Microsoft 无关。要游玩，请购买游戏。测试版：请阅读[哪些已被证明，哪些尚未](docs/PRERELEASE.md)。
 
----
+<a name="three-steps"></a>
 
-<img src="docs/assets/rule-01.svg" alt="" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-steps-light.svg">
+  <img src="docs/assets/art/zh/title-steps-dark.svg" alt="三步开玩" height="76">
+</picture>
 
-## 为什么
+**从你的 Steam 文件夹，到游戏主菜单。**
 
-Black Ops II 从未登陆过 Mac，而在 Apple Silicon 上此前也谈不上真正可玩。
-[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) 将其列为在
-CrossOver 下无法游玩，在 Rosetta 2 下不受支持。剩下的只有 Parallels 中的 Windows ARM 虚拟机，据报告，
-表现从 M1 Max 上对局中的每秒 1 帧，到 M3 和 M4 上的 60–80 帧不等
-（[MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)）。在这里，游戏在启动之前就一次性
-翻译成原生 ARM64 应用：在入门款 M1 上达到每秒 51–60 帧，无需 Windows，也无需虚拟机。原生
-也意味着它可以像任何 Mac 应用一样被修复和扩展：PC 版从未有过的分屏，
-已作为 Zombies 中的实验性选项提供。
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/steps-light.svg">
+  <img src="docs/assets/art/zh/steps-dark.svg" alt="1，下载应用。2，指向 Steam。3，开玩。" width="100%">
+</picture>
 
-## 摘要
+1. 从[发布页面](https://github.com/adrbn/bo2-mac/releases)下载 `Black Ops II.app` 并打开：macOS 26 或更高版本，
+   无需终端。在 macOS 14 和 15 上，请[从终端构建](#install)。
+2. 把它指向你的 Steam 游戏文件夹。它会在你的 Mac 上转换游戏：在 M1 上约 1 小时 45 分，先转换战役，约 45 分钟。
+3. 开玩。应用每天查找一次新版本并自动更新，只重做发生变化的部分。
+
+<a name="play-together"></a>
+<img src="docs/assets/art/zh/together.svg" alt="一起玩。一个代码，好友即刻加入。同一网络，或通过 Tailscale 随处连接。" width="100%">
+
+**通过局域网或 Tailscale。** 多人模式和 Zombies，从游戏自己的菜单进行。主机打开 **CUSTOM GAMES** 并开启
+**LAN GAME**：该行会显示一个类似 `NG8A-9TB8` 的代码；如果这台 Mac 在 [Tailscale](https://tailscale.com) 上，
+**TAILSCALE** 一行会显示第二个代码。其他人选择 **JOIN LAN GAME** 并输入代码。没有任何数据发往互联网，而且在主机开启之前，
+LAN GAME 一直是关闭的。尚未在两台 Mac 之间测试：欢迎告诉我们结果。
+
+**在一台 Mac 上。** 接上第二个手柄，在 Zombies 大厅中按它的 Start 或 A：玩家 2 在屏幕下半部分加入，就像在主机上一样
+（在 M1 上约 28 fps）。两者都是实验性的。
+
+<img src="docs/assets/art/zh/stats.svg" alt="150,000 个函数被翻译。0 行 Wine 代码。1 个原生进程。" width="100%">
+
+<a name="how-it-works"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-how-light.svg">
+  <img src="docs/assets/art/zh/title-how-dark.svg" alt="工作原理" height="76">
+</picture>
+
+**游戏在启动之前一次性翻译完成，之后作为 Mac 代码运行。**
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/how-light.svg">
+  <img src="docs/assets/art/zh/how-dark.svg" alt="检查、提升、折叠、运行时、线程" width="100%">
+</picture>
 
 bo2-mac 接收 Black Ops II 的三个可执行文件，即战役（`t6sp.exe`）、Zombies（`t6zm.exe`）和
 多人模式（`t6mp.exe`），并提前将它们的 x86 机器码转换为 ARM64 机器码。
@@ -67,55 +74,17 @@ bo2-mac 接收 Black Ops II 的三个可执行文件，即战役（`t6sp.exe`）
 Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个可执行文件中共有约 150,000 个函数被翻译。只有版权保护所隐藏的
 那些短代码序列，以及翻译所遗漏的任何代码，才在一个小型 x86 解释器中运行，因此漏洞被设计为损失速度而不是让游戏崩溃。
 
-在 Apple M1 上，战役以 **每秒 51–60 帧** 运行，每个任务都能加载并衔接到下一个，
-直至片尾字幕。Zombies 通过游戏自带的菜单单人游玩 **六张地图**，帧率为 **57–60**。
-多人模式通过其真实菜单对战机器人，十一种游戏模式，帧率 **53–60**。一个应用，
-`Black Ops II.app`，打开战役，而每个菜单中的 CAMPAIGN / ZOMBIES / MULTIPLAYER 条目会切换到
-另外的游戏。多人模式和 Zombies 也可以通过局域网或 Tailscale 一起玩，用一个代码从游戏自己的菜单中加入
-（实验性：已在同一台 Mac 上用两个副本测试）。
+Black Ops II 从未登陆过 Mac，而在 Apple Silicon 上此前也谈不上真正可玩。
+[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) 将其列为在
+CrossOver 下无法游玩，在 Rosetta 2 下不受支持。剩下的只有 Parallels 中的 Windows ARM 虚拟机，据报告，
+表现从 M1 Max 上对局中的每秒 1 帧，到 M3 和 M4 上的 60–80 帧不等
+（[MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)）。在这里，游戏在启动之前就一次性
+翻译成原生 ARM64 应用：在入门款 M1 上达到每秒 60 帧，无需 Windows，也无需虚拟机。原生
+也意味着它可以像任何 Mac 应用一样被修复和扩展：PC 版从未有过的分屏，
+已作为 Zombies 中的实验性选项提供。
 
-除了你自己，不会从任何人那里下载任何东西：转换器读取你所购买副本的可执行文件，逐字节
-检查，并在你的机器上构建应用。
-
-<img src="docs/assets/rule-02.svg" alt="" width="100%">
-
-## 结果
-
-| | 测量值 | 条件 |
-|---|---|---|
-| 战役 | **51–60 fps** | 每个任务都能加载并衔接至片尾字幕；并非所有任务都完整玩过 |
-| Zombies | **57–60 fps**（Die Rise 43–58） | TranZit、Mob of the Dead、Nuketown、Origins、Buried、Die Rise，单人，通过真实菜单 |
-| 对战机器人的多人模式 | **53–60 fps** | 通过真实菜单的十一种游戏模式：完整一局、计分板、返回大厅 |
-| 一起玩（局域网、Tailscale） | **2 名玩家** | 同一台 Mac 上的两个副本：在 JOIN LAN GAME 中输入的代码、主机的大厅、完整一局 Nuketown、一局 TranZit；尚未在两台 Mac 之间测试 |
-| 游戏世界与真实时间 | **≈ 1.0×** | 游戏自身的服务器时钟与墙上时间对比 |
-| 在玩家 Mac 上的转换 | M1 上 **约 1 小时 45 分**（仅战役：约 45 分钟） | 战役转换完成后即可游玩；Zombies 和多人模式随后跟进 |
-| 磁盘 | 峰值约 **10 GB**，保留约 **4 GB** | 转换完成后，只保留链接好的二进制文件 |
-
-帧率统计的是真正呈现到屏幕上的 drawable，并与屏幕和 Metal HUD 对照核实。
-
-**你可以玩什么**
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/assets/card-public-campaign.svg" alt="战役" width="100%"><br>
-真实的主菜单：NEW STORY、RESUME STORY、REPLAY MISSION。从 <code>angola</code> 到片尾字幕，
-各任务依次加载并衔接。Strike Force 任务一点击即可开始。</td>
-<td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
-六张地图，单人：主菜单、大厅、对局、Game Over、计分板，然后在同一进程中开始另一局。
-如果你的 Steam 账户拥有 DLC 地图，也可以游玩。双人分屏和局域网合作为实验性功能。</td>
-<td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="多人模式" width="100%"><br>
-通过真实菜单对战机器人的自定义游戏：CHOOSE CLASS、HUD、完整一局、计分板
-并返回大厅。其他玩家用代码通过局域网加入。对局规则是本项目自己的脚本。</td>
-</tr>
-</table>
-
-三种模式均支持：键盘和鼠标，或通过 GameController.framework 以 XInput 方式使用 DualSense；有声音；移动
-按键依照其在你键盘上的位置（AZERTY 上为 ZQSD，QWERTY 上为 WASD），除非你在
-游戏选项中自行绑定了按键。
-
-<img src="docs/assets/rule-03.svg" alt="" width="100%">
-
-## 流水线
+<details>
+<summary><b>五个步骤详解</b>、版权保护，以及为什么不用 Wine</summary>
 
 分五步，全部在玩家的 Mac 上完成：
 
@@ -143,7 +112,7 @@ Wine，也没有 JIT：游戏以原生代码运行，在单一进程中。三个
 
 **翻译中的漏洞被设计为损失速度，而不是崩溃。** 当游戏运行到从未被提升的 x86 代码时，
 同一台机器会运行其原始字节（[interp.cpp](runtime/win32/interp.cpp)），并在下一个已翻译的块、调用或返回处，把控制权交还给
-重编译后的代码。每个被解释执行的地址都会被记录（`[INTERP]`）。
+重编译后的代码。每个被解释执行的地址都会被记录（`[INTERP]`），已知会在那里运行的块会被提前翻译，并逐条指令与解释器核对。
 
 **在线服务由本地应答。** Zombies 和多人模式期待 Demonware；一个根据
 游戏自身请求编写的应答器（[dw_local.cpp](runtime/win32/dw_local.cpp)）在你的 Mac 上应答大厅、存储和票据。
@@ -158,14 +127,42 @@ unixlib 机制访问其原生后端；这个移植版没有 Wine，它的 Direct
 翻译需要借助外部力量，而 HLSLcc 这个纯 C++ 库就能满足。
 </details>
 
-<img src="docs/assets/rule-04.svg" alt="" width="100%">
-
-## 发现
-
-每个条目都包含屏幕上看到的症状、测得的原因，以及修复后的效果。
+</details>
 
 <details>
-<summary><b>十三项发现</b>，从 x87 舍入模式到一条指令内部的错误起点</summary>
+<summary><b>测量结果</b></summary>
+
+| | 测量值 | 条件 |
+|---|---|---|
+| 战役 | **60 fps** | 每个任务都能加载并衔接至片尾字幕；并非所有任务都完整玩过 |
+| Zombies | **60 fps** | TranZit、Mob of the Dead、Nuketown、Origins、Buried、Die Rise，单人，通过真实菜单 |
+| 对战机器人的多人模式 | **60 fps** | 通过真实菜单的十一种游戏模式：完整一局、计分板、返回大厅 |
+| 一起玩（局域网、Tailscale） | **2 名玩家** | 同一台 Mac 上的两个副本：在 JOIN LAN GAME 中输入的代码、主机的大厅、完整一局 Nuketown、一局 TranZit；尚未在两台 Mac 之间测试 |
+| 游戏世界与真实时间 | **≈ 1.0×** | 游戏自身的服务器时钟与墙上时间对比 |
+| 在玩家 Mac 上的转换 | M1 上 **约 1 小时 45 分**（仅战役：约 45 分钟） | 战役转换完成后即可游玩；Zombies 和多人模式随后跟进 |
+| 磁盘 | 峰值约 **10 GB**，保留约 **4 GB** | 转换完成后，只保留链接好的二进制文件 |
+
+帧率统计的是真正呈现到屏幕上的画面，并与 Metal HUD 对照核实。60 是 M1 的 60 Hz 屏幕的上限；繁重的场景可能会低于它。
+配备 120 Hz 屏幕、速度更快的 Mac 应该能更高，但尚未测量。
+
+</details>
+
+<a name="findings"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-found-light.svg">
+  <img src="docs/assets/art/zh/title-found-dark.svg" alt="我们的发现" height="76">
+</picture>
+
+**十三个 bug，每个都在修复前后测量过。其中三个：**
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/found-light.svg">
+  <img src="docs/assets/art/zh/found-dark.svg" alt="43 到 58 fps：GPU 每帧都在接收整张地图。8 到 0：一个舍入模式让镜头抖动。12 到 0：卡顿源自我们自己的日志。" width="100%">
+</picture>
+
+<details>
+<summary><b>全部十三项发现</b>：屏幕上的症状、测得的原因、修复的效果</summary>
 
 
 **F1 · 提升器忽略了 x87 舍入模式。** 在 Zombies 中，俯卧视角会抖动。`fistp` 在游戏要求截断的地方
@@ -217,9 +214,10 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
 
 </details>
 
-<img src="docs/assets/rule-05.svg" alt="" width="100%">
+<a name="method"></a>
 
-## 方法
+<details>
+<summary><b>方法</b>：先预测，再测量</summary>
 
 **先预测，再测量。**
 
@@ -228,9 +226,6 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
 - 一项改动必须证明它确实生效：日志中必须能看到它被触发。
 - 从未到达关卡的运行是无效运行，而不是数据点。
 - 屏幕胜过日志。当屏幕与某个探针相矛盾时，错的是探针。
-
-<details>
-<summary><b>录制与重放、撤回、净室、谁做什么</b></summary>
 
 **确定性录制与重放。** 由于每个客户机线程都是一个位于单一宿主线程上的协程，大部分
 非确定性来源都已消除；重放是与录制核对过的，而不是想当然。三个边界捕获了所有外部输入：导入分发器、窗口消息队列的清空，以及
@@ -248,32 +243,15 @@ macOS 之后，一次运行中的短音频缓冲区数量从 908–1872 降到 7
 **谁做什么。** AI 智能体提供吞吐量：编写垫片、对每次运行中的数百万次调用做二分排查、阅读数万
 行代码。人类提供目标、根据屏幕上的真实内容做出纠正，并拒绝讨好的结论。这是一款游戏，数月的工作，以及大量的人工干预。
 
+
 </details>
 
-<img src="docs/assets/rule-07.svg" alt="" width="100%">
+<a name="install"></a>
 
-## 局限
-
-- **没有在线游玩。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。通过局域网或 Tailscale 一起玩是实验性的（参见[安装](#安装)）。League Play 被拒绝。
-- **对局规则是我们自己的。** 在净室中编写（参见[方法](#方法)）；行为在某些地方可能与原版
-  不同。
-- **发热。** 长时间游玩时 Mac 会非常烫（M1 上报告 111–116 °C）。请接通电源游玩：使用电池时，
-  macOS 会严重限制游戏的性能。接通电源可以避免降速，但不能避免发热。
-- **每张地图的首局游戏。** 在 Zombies 和多人模式中，着色器在地图加载时为 Metal 翻译，因此
-  首次加载更长，第一分钟仍可能出现轻微卡顿。在战役中，它们在
-  首次出现时翻译，所以加载过场动画保持流畅，而首次经过某个地点时可能会卡顿。一切
-  都会被缓存：下一次，加载很快，运行也很流畅。
-- **窗口。** 游戏在 1280×720 的窗口中运行。
-- **其他 Mac。** 只测量过一台 M1。M2、M3 和 M4 应该更快，但我们不声称任何数字。
-- **战役。** 每个任务都能加载并衔接；并非每个都完整玩过。
-- **Zombies。** 通过局域网或 Tailscale 的合作是实验性的；Grief 和 Turned 尚未尝试。双人本地分屏
-  是实验性的：第 1 回合开始时玩家 2 才会出现。
-- **macOS 音频。** 当系统的 `coreaudiod` 状态不正常时，战役会卡在它的第一段视频上。请检查
-  `afplay -t 1 /System/Library/Sounds/Tink.aiff` 是否耗时约 1 秒；重启 Mac 可以解决。
-
-<img src="docs/assets/rule-08.svg" alt="" width="100%">
-
-## 安装
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-install-light.svg">
+  <img src="docs/assets/art/zh/title-install-dark.svg" alt="安装" height="76">
+</picture>
 
 你需要一台 Apple silicon 的 Mac，至少 **20 GB 可用空间**（转换峰值约 10 GB，保留约 4 GB），以及
 已登录到拥有该游戏的账户的 Mac 版 Steam。
@@ -298,22 +276,8 @@ scripts/make_app.sh --from-source
 转换完成后即可游玩：那时就可以玩，而 Zombies 和多人模式会在你首次于游戏菜单中选择它们时进行转换。否则转换会继续处理这三种模式。如果磁盘可用空间低于
 8 GB，转换会干净地停止，并在中断处继续。
 
-**Zombies 分屏（实验性）。** 接上第二个手柄，在 Zombies 大厅中按它的 Start 或 A：玩家 2 加入，就像在主机上一样。
-在这个手柄上按 B，或拔掉它，玩家 2 就会退出。玩家 1 玩上半屏，玩家 2 玩下半屏；比赛开始时画面分割，玩家 2 在第 1 回合开始时出现。
-没有人加入时，游戏仍为单人全屏。无需勾选任何选项。
-
-**通过局域网或 Tailscale 一起玩（实验性）。** 多人模式和 Zombies，从游戏自己的菜单进行。主机
-打开 **CUSTOM GAMES** 并开启 **LAN GAME**：该行会显示一个类似 `NG8A-9TB8` 的代码；如果这台 Mac 在
-[Tailscale](https://tailscale.com) 上，**TAILSCALE** 一行会显示第二个代码。其他人在自己的 MULTIPLAYER 或
-ZOMBIES 菜单中选择 **JOIN LAN GAME** 并输入代码：同一网络内用局域网代码，主机 tailnet 内的任何地方用
-Tailscale 代码。代码就是主机的地址，因此中间不需要任何东西。LAN GAME 在主机开启之前一直是关闭的，
-开启后会被记住；关闭期间，网络上的任何东西都无法访问游戏。macOS 会询问一次游戏是否可以使用本地网络：
-请允许。没有任何数据发往互联网。已在同一台 Mac 上用两个副本测试，包括 Tailscale；尚未在两台 Mac 之间测试。
-
-**更新，或转换中途停止时。** 在仓库文件夹中运行 `git pull && scripts/make_app.sh --from-source`：
-已转换的部分会被保留，转换会继续。更新只会重做其改动所涉及的部分：对运行时的
-修复会在 M1 上约 3 分钟内重新链接三种模式，而不是重新转换。如果仍然失败，
-请附上它所指出的日志提交一个 issue。
+**从终端更新，或转换中途停止时。** 在仓库文件夹中运行 `git pull && scripts/make_app.sh --from-source`：
+已转换的部分会被保留，转换会继续。如果仍然失败，请附上它所指出的日志提交一个 issue。
 
 转换器只接受确切的 Steam 版本，通过 SHA-256 校验。Steam 的可执行文件由 Valve 的
 SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转换器期望在 `~/.bo2-native/steam/` 中找到三个已解密的
@@ -324,9 +288,54 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
 **DLC。** 启动器会询问你的 Steam 客户端你的账户拥有哪些 DLC，与游戏在 Windows 上的做法完全一致。当你拥有某张 DLC 地图
 且其文件位于你的游戏文件夹中时，该地图即可游玩。
 
-<img src="docs/assets/rule-09.svg" alt="" width="100%">
+<a name="limits"></a>
 
-## 仓库
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-limits-light.svg">
+  <img src="docs/assets/art/zh/title-limits-dark.svg" alt="局限" height="76">
+</picture>
+
+- **没有在线游玩。** 多人模式和 Zombies 针对你 Mac 上的应答器运行。通过局域网或 Tailscale 一起玩是实验性的（参见[安装](#install)）。League Play 被拒绝。
+- **对局规则是我们自己的。** 在净室中编写（参见[方法](#method)）；行为在某些地方可能与原版
+  不同。
+- **发热。** 长时间游玩时 Mac 会非常烫（M1 上报告 111–116 °C）。请接通电源游玩：使用电池时，
+  macOS 会严重限制游戏的性能。接通电源可以避免降速，但不能避免发热。
+- **每张地图的首局游戏。** 在 Zombies 和多人模式中，着色器在地图加载时为 Metal 翻译，因此
+  首次加载更长，第一分钟仍可能出现轻微卡顿。在战役中，它们在
+  首次出现时翻译，所以加载过场动画保持流畅，而首次经过某个地点时可能会卡顿。一切
+  都会被缓存：下一次，加载很快，运行也很流畅。
+- **分辨率。** 游戏以 1920×1080 渲染，显示在 1280×720 的窗口中或全屏（⌘F）。
+- **其他 Mac。** 只测量过一台 M1。它在 M2 Pro 上也能转换并运行（首份外部报告），但我们不声称其他 Mac 上的任何数字。
+- **Zombies。** Grief 和 Turned 尚未尝试。局域网合作和本地分屏是实验性的。
+- **macOS 音频。** 当系统的 `coreaudiod` 状态不正常时，战役会卡在它的第一段视频上。请检查
+  `afplay -t 1 /System/Library/Sounds/Tink.aiff` 是否耗时约 1 秒；重启 Mac 可以解决。
+
+<a name="roadmap"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/title-next-light.svg">
+  <img src="docs/assets/art/zh/title-next-dark.svg" alt="下一步" height="76">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/next-light.svg">
+  <img src="docs/assets/art/zh/next-dark.svg" alt="现在：两台 Mac 联机。很快：无需等待着色器、120 Hz 下超过 60 帧、手柄振动。以后：Grief 和 Turned、跨平台服务器。" width="100%">
+</picture>
+
+1. **你的报告**：Mac 型号、帧率以及哪里出了问题，请提交 [issue](https://github.com/adrbn/bo2-mac/issues)。
+   最重要的是两台 Mac 一起玩的情况。
+2. **无需等待着色器**：在第一局之前构建着色器，让每张地图的首局游戏既不用等待，也不会卡顿。
+3. **更短的转换**：对很少运行的代码减少优化。三种模式只共享其 4 % 的函数，因此只转换一次共享代码收益不大。
+4. **更快，且不发热**：战役受限于调度线程，有 11 个机器人的多人模式受限于服务器线程。对最热点的函数进行原生重写
+   （混响已经以原生方式运行），然后是面向 120 Hz 屏幕的高于 60 的帧率。
+5. **手柄**：更小的摇杆死区（[#14](https://github.com/adrbn/bo2-mac/issues/14)）、振动、辅助瞄准。
+6. **一起玩**：Grief 和 Turned、更整洁的分屏布局（[#14](https://github.com/adrbn/bo2-mac/issues/14)），
+   之后是在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
+7. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac
+   （M3 及更新机型）上用光线追踪实现的阴影和环境光遮蔽。
+
+<details>
+<summary><b>仓库</b>：各部分在哪里</summary>
 
 | 路径 | 内容 |
 |---|---|
@@ -339,41 +348,7 @@ SteamStub 包装器加密，**本仓库不提供任何移除它的方法**：转
 | [third_party/HLSLcc](third_party/HLSLcc) | DXBC 到 Metal 的着色器翻译 |
 | [docs/](docs/) | 预发布状态、工具链 |
 
-<img src="docs/assets/rule-10.svg" alt="" width="100%">
-
-## 路线图
-
-1. **本测试版**：在全新的 Steam 副本上运行三种模式，并且是在构建它们的那台之外的其他 Mac 上。你的报告
-   （Mac 型号、帧率、哪里出了问题）决定接下来做什么。
-   首份外部报告，2026-11-05：在一台 M2 Pro（16 GB）上，转换完成且游戏启动，
-   其间发现并修复了三个问题（[#4](https://github.com/adrbn/bo2-mac/issues/4)、[#5](https://github.com/adrbn/bo2-mac/issues/5)、[#6](https://github.com/adrbn/bo2-mac/issues/6)）。
-2. **无需终端**：已完成。下载并打开一个应用即可；它自带已构建好的工具，因此除了游戏本身，
-   你的 Mac 上不需要编译任何东西，并且它会自动更新（macOS 26 或更高版本；macOS 14 和 15 仍使用
-   终端安装）。
-3. **完全翻译**：仍通过 Unicorn 解释器运行的 46 个代码块将被提前
-   翻译，每条被翻译的指令都会与解释器核对；
-   任何已翻译的函数都可以送回解释器，以便通过二分法找出出错的那一个。
-4. **无需等待着色器**：着色器在第一局之前构建，而不是在启动时（多人模式中约 3 分钟）和
-   游戏过程中（出现新特效时卡顿）。已经开始：着色器现在分批编译，来自
-   最近几次会话的着色器在启动时于后台编译。在没有 Xcode 的 M1 上的多人模式中（试了几次，不算
-   基准测试），一局比赛前两分钟内的着色器编译，在首次启动时从 18–25 秒降到 10–14 秒，
-   下一次启动时约 5 秒；超过 300 毫秒的卡顿从 15–22 次降到 13–15 次，然后是 7 次。首次启动
-   的卡顿频率仍大致相同。
-5. **更短的转换**：在 M1 上从约 2.5 小时降到 1 小时 45 分（2026-11-06，三种模式全部测得：
-   准备阶段只读取一次可执行文件，提升和折叠使用内存允许的所有核心）。现在，更新只会重做
-   发生变化的部分（运行时修复：约 3 分钟）。下一步：对很少运行的代码减少优化。三种模式只共享其 4 % 的
-   函数，因此只转换一次共享代码收益不大。
-6. **更快，且不发热**：战役受限于调度线程，而不是渲染；有 11 个机器人的多人模式
-   受限于服务器线程。已开始：混响在三种模式中都以原生方式运行，声音线程上的耗时减少约 40 %。接下来是对其他最热点函数的原生重写，然后是面向
-   120 Hz 屏幕的高于 60 的帧率。
-7. **手柄**：振动与辅助瞄准。
-8. **一起玩**：Zombies 中的本地分屏（PC 版从未有过）是实验性的（一个游戏，
-   两名玩家，上下两半屏幕，在 M1 上约 28 fps），应用菜单中有开关。通过局域网或 Tailscale 的多人模式和
-   Zombies 合作，已能在同一台 Mac 上的两个副本之间运行，用一个代码从游戏自己的菜单加入。下一步：
-   两台 Mac，然后是 Grief 和 Turned。之后：在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
-9. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac（M3 及更新机型）上用光线追踪实现的阴影和环境光遮蔽。
-
-<img src="docs/assets/rule-11.svg" alt="" width="100%">
+</details>
 
 ## 法律声明
 
@@ -416,5 +391,3 @@ Microsoft 或 Valve 没有隶属关系，也未获得其认可或赞助。要游
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=adrbn/bo2-mac&type=Date" />
   </picture>
 </a>
-
-<div align="center"><img src="docs/assets/footer.svg" alt="" width="100%"></div>

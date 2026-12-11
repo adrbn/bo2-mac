@@ -219,6 +219,8 @@ lifter already did, put them back in the translated code.
 
 </details>
 
+<a name="method"></a>
+
 <details>
 <summary><b>Method</b>: predict, then measure</summary>
 

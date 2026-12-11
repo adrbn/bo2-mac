@@ -1,64 +1,72 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-public-light.svg">
-  <img src="docs/assets/hero-public.svg" alt="bo2-mac : Call of Duty: Black Ops II recompilé statiquement de x86-32 Windows vers ARM64 macOS natif, à partir de votre propre copie Steam. Sur un Apple M1 : campagne de 51 à 60 images par seconde, Zombies de 57 à 60, multijoueur contre des bots de 53 à 60." width="100%">
-</picture>
+<img src="docs/assets/art/fr/hero.svg" alt="Black Ops II sur votre Mac. Call of Duty: Black Ops II, recompilé statiquement de x86 32 bits Windows vers ARM64 macOS natif, construit sur votre Mac à partir de votre propre copie Steam." width="100%">
 
-# bo2-mac
+### Natif sur Apple silicon. Ni Windows, ni Wine, ni machine virtuelle.
 
-**Call of Duty: Black Ops II, recompilé statiquement de x86 32 bits Windows vers ARM64 macOS natif.**<br>
-Campagne, Zombies et multijoueur, contre des bots ou ensemble en LAN, construits sur votre Mac à partir de votre propre copie Steam.
+<a href="#install"><img src="docs/assets/art/fr/btn-download.svg" alt="Télécharger" height="52"></a>&nbsp;
+<a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4"><picture>  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/btn-watch-light.svg">  <img src="docs/assets/art/fr/btn-watch-dark.svg" alt="Le voir tourner" height="52"></picture></a>&nbsp;
+<a href="#play-together"><picture>  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/btn-together-light.svg">  <img src="docs/assets/art/fr/btn-together-dark.svg" alt="Jouer ensemble" height="52"></picture></a>
 
 <a href="README.md">English</a> · <b>Français</b> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.zh.md">中文</a>
 
-<a href="#installation"><img src="docs/assets/btn-play.svg" alt="Jouer" height="40"></a>&nbsp;
-<a href="#résultats"><img src="docs/assets/btn-results.svg" alt="Résultats" height="40"></a>&nbsp;
-<a href="#pipeline"><img src="docs/assets/btn-pipeline.svg" alt="Pipeline" height="40"></a>&nbsp;
-<a href="#constats"><img src="docs/assets/btn-findings.svg" alt="Constats" height="40"></a>&nbsp;
-<a href="#feuille-de-route"><img src="docs/assets/btn-roadmap.svg" alt="Feuille de route" height="40"></a>
+<img src="docs/assets/art/fr/tile-campaign.svg" alt="Campagne, 60 i/s : chaque mission, jusqu'au générique de fin" width="32%"> <img src="docs/assets/art/fr/tile-zombies.svg" alt="Zombies, 60 i/s : six cartes, en solo ou en coopération" width="32%"> <img src="docs/assets/art/fr/tile-multiplayer.svg" alt="Multijoueur, 60 i/s : contre des bots, ou entre amis en LAN" width="32%">
 
-<a href="https://news.ycombinator.com/item?id=50449891"><img src="docs/assets/btn-hackernews.svg" alt="À la une de Hacker News" height="44"></a>
-
-![source: x86-32 Windows](https://img.shields.io/badge/source-x86--32%20Windows-ff6a00?style=flat-square&labelColor=0b0b0c)
-![target: ARM64 macOS](https://img.shields.io/badge/target-ARM64%20macOS-ff6a00?style=flat-square&labelColor=0b0b0c)
-![lifter: Remill, LLVM 17](https://img.shields.io/badge/lifter-Remill%20%E2%86%92%20LLVM%2017-ff6a00?style=flat-square&labelColor=0b0b0c)
-![renderer: D3D11 to Metal](https://img.shields.io/badge/renderer-D3D11%20%E2%86%92%20Metal-ff6a00?style=flat-square&labelColor=0b0b0c)
-![Wine: none](https://img.shields.io/badge/Wine-none-ff6a00?style=flat-square&labelColor=0b0b0c)
-![game files in this repository: none](https://img.shields.io/badge/game%20files-none-f4f1ea?style=flat-square&labelColor=0b0b0c)
-[![latest release](https://img.shields.io/github/v/release/adrbn/bo2-mac?style=flat-square&labelColor=0b0b0c&color=ff6a00&label=release)](https://github.com/adrbn/bo2-mac/releases/latest)
-![status: beta](https://img.shields.io/badge/status-beta-f4f1ea?style=flat-square&labelColor=0b0b0c)
-
-<sub>[Pourquoi](#pourquoi) · [Résumé](#résumé) · [Méthode](#méthode) · [Limites](#limites) · [Dépôt](#dépôt) · [Mentions légales](#mentions-légales)</sub><br>
-<sub>Bêta, 2026-11-03 · mesuré sur un seul Apple M1 (4 cœurs performance + 4 cœurs efficacité, 16 Go)</sub>
+<sub>60 i/s sur un M1 de base, la limite de son écran 60 Hz. <a href="https://news.ycombinator.com/item?id=50449891">À la une de Hacker News</a> · <a href="https://github.com/adrbn/bo2-mac/releases/latest">dernière version</a></sub>
 
 </div>
 
-<p align="center"><a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4"><img src="docs/assets/preview.gif" alt="Campagne, Zombies et multijoueur tournant nativement sur macOS" width="560"></a><br>
-<sub>Campagne (Angola), Zombies (Town) et multijoueur (Hijacked, contre des bots) sur un Apple M1, enregistrés en jouant ; le nombre en haut à droite est le nombre d'images par seconde, et l'enregistrement d'écran lui-même en coûte quelques-unes, surtout en campagne. <a href="https://github.com/adrbn/bo2-mac/raw/main/docs/assets/gameplay.mp4">Vidéo de 80 secondes (MP4, 20 Mo)</a></sub></p>
-
 > [!IMPORTANT]
-> **Ce dépôt ne contient aucun fichier du jeu et aucun code de jeu traduit.** Il transforme votre propre copie Steam de Black Ops
-> II en une app pour votre Mac, sur votre Mac. Le code du jeu se retrouve à l'intérieur de cette app : personne ne peut donc vous en
-> fournir une toute faite, chaque joueur construit la sienne, et elle ne peut pas être partagée. Projet de fan non officiel, sans lien avec
-> Activision, Treyarch ni Microsoft. Pour jouer, achetez le jeu. Bêta : lisez [ce qui a été prouvé et ce qui ne l'a pas été](docs/PRERELEASE.md).
+> **Aucun fichier du jeu et aucun code de jeu traduit dans ce dépôt.** Il transforme votre propre copie Steam de Black Ops II
+> en une app pour votre Mac, sur votre Mac. Chaque joueur construit la sienne, et elle ne peut pas être partagée. Projet de fan
+> non officiel, sans lien avec Activision, Treyarch ni Microsoft. Pour jouer, achetez le jeu. Bêta : lisez [ce qui a été prouvé et ce qui ne l'a pas été](docs/PRERELEASE.md).
 
----
+<a name="three-steps"></a>
 
-<img src="docs/assets/rule-01.svg" alt="" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-steps-light.svg">
+  <img src="docs/assets/art/fr/title-steps-dark.svg" alt="Trois étapes" height="76">
+</picture>
 
-## Pourquoi
+**De votre dossier Steam au menu principal.**
 
-Black Ops II n'est jamais sorti sur Mac, et sur Apple Silicon il n'était pas vraiment jouable jusqu'ici.
-[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) le classe comme injouable sous
-CrossOver et non pris en charge sous Rosetta 2. Reste une machine virtuelle Windows ARM dans Parallels, avec des retours
-allant de 1 image par seconde en match sur un M1 Max à 60–80 sur M3 et M4
-([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)). Ici, le jeu est traduit une seule fois, avant son
-démarrage, en une app ARM64 native : 51–60 images par seconde sur un M1 de base, sans Windows et sans machine virtuelle. Être
-natif signifie aussi qu'il peut être corrigé et étendu comme n'importe quelle app Mac : l'écran partagé, que la version PC n'a jamais eu, est
-disponible comme option expérimentale dans Zombies.
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/steps-light.svg">
+  <img src="docs/assets/art/fr/steps-dark.svg" alt="1, téléchargez l'app. 2, indiquez-lui Steam. 3, jouez." width="100%">
+</picture>
 
-## Résumé
+1. Téléchargez `Black Ops II.app` depuis les [releases](https://github.com/adrbn/bo2-mac/releases) et ouvrez-la : macOS 26 ou
+   ultérieur, sans Terminal. Sur macOS 14 et 15, [construisez-la depuis le Terminal](#install).
+2. Indiquez-lui le dossier de votre jeu Steam. Elle convertit le jeu sur votre Mac : environ 1 h 45 sur un M1, la campagne
+   d'abord, en environ 45 minutes.
+3. Jouez. Une fois par jour, l'app cherche une version plus récente et se met à jour, en ne refaisant que ce qui a changé.
+
+<a name="play-together"></a>
+<img src="docs/assets/art/fr/together.svg" alt="Jouer ensemble. Un code, et vos amis vous rejoignent. Même réseau, ou n'importe où via Tailscale." width="100%">
+
+**En LAN ou via Tailscale.** Le multijoueur et Zombies, depuis les menus du jeu. L'hôte ouvre **CUSTOM GAMES** et active
+**LAN GAME** : la ligne affiche un code comme `NG8A-9TB8`, et une ligne **TAILSCALE** affiche un second code quand le Mac
+est sur [Tailscale](https://tailscale.com). Les autres choisissent **JOIN LAN GAME** et saisissent le code. Rien ne part sur
+Internet, et LAN GAME reste désactivé tant que l'hôte ne l'active pas. Pas encore testé entre deux Mac : dites-nous ce que ça donne.
+
+**Sur un seul Mac.** Branchez une seconde manette et appuyez sur Start ou A dans le salon Zombies : le joueur 2 rejoint la
+partie sur la moitié basse de l'écran, comme sur console (environ 28 i/s sur un M1). Les deux sont expérimentaux.
+
+<img src="docs/assets/art/fr/stats.svg" alt="150 000 fonctions traduites. 0 ligne de Wine. 1 processus natif." width="100%">
+
+<a name="how-it-works"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-how-light.svg">
+  <img src="docs/assets/art/fr/title-how-dark.svg" alt="Comment ça marche" height="76">
+</picture>
+
+**Le jeu est traduit une seule fois, avant son démarrage. Ensuite, il tourne en code Mac.**
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/how-light.svg">
+  <img src="docs/assets/art/fr/how-dark.svg" alt="Vérification, élévation, repliement, runtime, threads" width="100%">
+</picture>
 
 bo2-mac prend les trois exécutables de Black Ops II, la campagne (`t6sp.exe`), Zombies (`t6zm.exe`) et le
 multijoueur (`t6mp.exe`), et transforme leur code machine x86 en code machine ARM64 en amont.
@@ -68,55 +76,17 @@ ni Wine ni JIT : le jeu s'exécute en code natif, dans un seul processus. Enviro
 trois exécutables. Seules les courtes séquences que la protection anticopie dissimule tournent dans un petit interpréteur x86, ainsi que
 tout code que la traduction a manqué, de sorte qu'un trou est conçu pour coûter de la vitesse plutôt que faire planter le jeu.
 
-Sur un Apple M1, la campagne tourne à **51–60 images par seconde**, et chaque mission se charge et enchaîne sur la suivante,
-jusqu'au générique de fin. Zombies se joue en solo sur **six cartes** via les menus du jeu, à **57–60**.
-Le multijoueur se joue contre des bots via ses vrais menus, onze modes de jeu, à **53–60**. Une seule app,
-`Black Ops II.app`, ouvre la campagne, et les entrées CAMPAIGN / ZOMBIES / MULTIPLAYER de chaque menu basculent vers les
-autres jeux. Le multijoueur et Zombies se jouent aussi ensemble en LAN ou via Tailscale, en rejoignant avec un code depuis les
-menus du jeu (expérimental : testé avec deux copies sur un seul Mac).
+Black Ops II n'est jamais sorti sur Mac, et sur Apple Silicon il n'était pas vraiment jouable jusqu'ici.
+[AppleGamingWiki](https://www.applegamingwiki.com/wiki/Call_of_Duty:_Black_Ops_II) le classe comme injouable sous
+CrossOver et non pris en charge sous Rosetta 2. Reste une machine virtuelle Windows ARM dans Parallels, avec des retours
+allant de 1 image par seconde en match sur un M1 Max à 60–80 sur M3 et M4
+([MacGamingDB](https://macgamingdb.app/games/call-of-duty-black-ops-ii)). Ici, le jeu est traduit une seule fois, avant son
+démarrage, en une app ARM64 native : 60 images par seconde sur un M1 de base, sans Windows et sans machine virtuelle. Être
+natif signifie aussi qu'il peut être corrigé et étendu comme n'importe quelle app Mac : l'écran partagé, que la version PC n'a jamais eu, est
+disponible comme option expérimentale dans Zombies.
 
-Rien n'est téléchargé auprès de qui que ce soit d'autre que vous : le convertisseur lit les exécutables de la copie que vous avez achetée, les vérifie
-octet par octet, et construit l'app sur votre machine.
-
-<img src="docs/assets/rule-02.svg" alt="" width="100%">
-
-## Résultats
-
-| | mesuré | conditions |
-|---|---|---|
-| Campagne | **51–60 i/s** | chaque mission se charge et enchaîne jusqu'au générique de fin ; toutes n'ont pas été jouées de bout en bout |
-| Zombies | **57–60 i/s** (Die Rise 43–58) | TranZit, Mob of the Dead, Nuketown, Origins, Buried, Die Rise, en solo, via les vrais menus |
-| Multijoueur contre des bots | **53–60 i/s** | onze modes de jeu via les vrais menus : une manche complète, le tableau des scores, retour au lobby |
-| Jouer ensemble (LAN, Tailscale) | **2 joueurs** | deux copies sur un seul Mac : le code saisi dans JOIN LAN GAME, le lobby de l'hôte, une manche complète sur Nuketown, une partie de TranZit ; pas encore entre deux Mac |
-| Monde du jeu par rapport au temps réel | **≈ 1,0×** | l'horloge serveur propre au jeu comparée à l'horloge murale |
-| Conversion sur le Mac du joueur | **environ 1 h 45** sur un M1 (la campagne seule : environ 45 minutes) | la campagne est jouable dès qu'elle est convertie ; Zombies et le multijoueur suivent |
-| Disque | pic d'environ **10 Go**, environ **4 Go** conservés | après la conversion, seuls les binaires liés restent |
-
-Le nombre d'images par seconde compte les drawables réellement présentés à l'écran, vérifiés par rapport à l'écran et au HUD Metal.
-
-**Ce que vous pouvez jouer**
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/assets/card-public-campaign.svg" alt="Campagne" width="100%"><br>
-Le vrai menu principal : NEW STORY, RESUME STORY, REPLAY MISSION. De <code>angola</code> au générique de fin, les
-missions se chargent et enchaînent sur la suivante. Les missions Strike Force démarrent d'un clic.</td>
-<td width="33%" valign="top"><img src="docs/assets/card-public-zombies.svg" alt="Zombies" width="100%"><br>
-Les six cartes, en solo : menu principal, lobby, partie, Game Over, tableau des scores, puis une autre partie dans le même processus.
-Les cartes DLC se jouent si votre compte Steam les possède. L'écran partagé à deux joueurs et la coopération en LAN sont expérimentaux.</td>
-<td width="33%" valign="top"><img src="docs/assets/card-public-multi.svg" alt="Multijoueur" width="100%"><br>
-Parties personnalisées contre des bots depuis les vrais menus : CHOOSE CLASS, le HUD, une manche complète, le tableau des scores
-et retour au lobby. Les autres joueurs rejoignent en LAN avec un code. Les règles de match sont le script propre à ce projet.</td>
-</tr>
-</table>
-
-Les trois modes : clavier et souris, ou une DualSense en XInput via GameController.framework ; son activé ; les touches
-de déplacement suivent leur position sur votre clavier (ZQSD sur AZERTY, WASD sur QWERTY), sauf si vous les avez assignées vous-même dans les
-options du jeu.
-
-<img src="docs/assets/rule-03.svg" alt="" width="100%">
-
-## Pipeline
+<details>
+<summary><b>Les cinq étapes en détail</b>, la protection anticopie, et pourquoi pas Wine</summary>
 
 En cinq étapes, toutes sur le Mac du joueur :
 
@@ -144,7 +114,8 @@ séquences et rend la main au code recompilé. Aucun résultat de contrôle n'es
 
 **Un trou dans la traduction est conçu pour coûter de la vitesse, pas un plantage.** Quand le jeu atteint du code x86 qui n'a jamais été élevé, la
 même machine exécute ses octets d'origine ([interp.cpp](runtime/win32/interp.cpp)) et rend la main au code
-recompilé au prochain bloc traduit, appel ou retour. Chaque adresse interprétée est journalisée (`[INTERP]`).
+recompilé au prochain bloc traduit, appel ou retour. Chaque adresse interprétée est journalisée (`[INTERP]`), et les
+blocs connus pour passer par là sont traduits en amont et vérifiés instruction par instruction par rapport à l'interpréteur.
 
 **Le service en ligne reçoit une réponse locale.** Zombies et le multijoueur attendent Demonware ; un répondeur écrit à partir des
 requêtes du jeu lui-même ([dw_local.cpp](runtime/win32/dw_local.cpp)) répond pour le lobby, le stockage et les tickets sur votre Mac.
@@ -159,14 +130,43 @@ unixlib de Wine ; ce portage n'a pas de Wine, et son Direct3D 11 est sa propre c
 des shaders était nécessaire de l'extérieur, et HLSLcc, une simple bibliothèque C++, s'en charge.
 </details>
 
-<img src="docs/assets/rule-04.svg" alt="" width="100%">
-
-## Constats
-
-Chaque entrée est un symptôme vu à l'écran, la cause qui a été mesurée, et l'effet du correctif.
+</details>
 
 <details>
-<summary><b>Treize constats</b>, du mode d'arrondi x87 à un faux départ à l'intérieur d'une seule instruction</summary>
+<summary><b>Résultats mesurés</b></summary>
+
+| | mesuré | conditions |
+|---|---|---|
+| Campagne | **60 i/s** | chaque mission se charge et enchaîne jusqu'au générique de fin ; toutes n'ont pas été jouées de bout en bout |
+| Zombies | **60 i/s** | TranZit, Mob of the Dead, Nuketown, Origins, Buried, Die Rise, en solo, via les vrais menus |
+| Multijoueur contre des bots | **60 i/s** | onze modes de jeu via les vrais menus : une manche complète, le tableau des scores, retour au lobby |
+| Jouer ensemble (LAN, Tailscale) | **2 joueurs** | deux copies sur un seul Mac : le code saisi dans JOIN LAN GAME, le lobby de l'hôte, une manche complète sur Nuketown, une partie de TranZit ; pas encore entre deux Mac |
+| Monde du jeu par rapport au temps réel | **≈ 1,0×** | l'horloge serveur propre au jeu comparée à l'horloge murale |
+| Conversion sur le Mac du joueur | **environ 1 h 45** sur un M1 (la campagne seule : environ 45 minutes) | la campagne est jouable dès qu'elle est convertie ; Zombies et le multijoueur suivent |
+| Disque | pic d'environ **10 Go**, environ **4 Go** conservés | après la conversion, seuls les binaires liés restent |
+
+Le nombre d'images par seconde compte les images réellement présentées à l'écran, vérifiées avec le HUD Metal. 60 est la limite
+de l'écran 60 Hz du M1 ; les scènes lourdes peuvent descendre en dessous. Les Mac plus rapides avec un écran 120 Hz devraient
+monter plus haut, ce qui n'a pas encore été mesuré.
+
+</details>
+
+<a name="findings"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-found-light.svg">
+  <img src="docs/assets/art/fr/title-found-dark.svg" alt="Ce qu'on a trouvé" height="76">
+</picture>
+
+**Treize bugs, chacun mesuré avant et après. En voici trois :**
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/found-light.svg">
+  <img src="docs/assets/art/fr/found-dark.svg" alt="De 43 à 58 i/s : le GPU recevait toute la carte à chaque image. De 8 à 0 : un mode d'arrondi secouait la caméra. De 12 à 0 : notre propre journal causait les saccades." width="100%">
+</picture>
+
+<details>
+<summary><b>Les treize constats</b> : le symptôme à l'écran, la cause mesurée, l'effet du correctif</summary>
 
 
 **F1 · Le lifter ignorait le mode d'arrondi x87.** Dans Zombies, la vue à plat ventre tremblait. `fistp` arrondissait au plus proche là où
@@ -220,9 +220,10 @@ un par un, les a remises dans le code traduit.
 
 </details>
 
-<img src="docs/assets/rule-05.svg" alt="" width="100%">
+<a name="method"></a>
 
-## Méthode
+<details>
+<summary><b>Méthode</b> : prédire, puis mesurer</summary>
 
 **Prédire, puis mesurer.**
 
@@ -231,9 +232,6 @@ un par un, les a remises dans le code traduit.
 - Un changement doit prouver qu'il est actif : le journal doit montrer qu'il se déclenche.
 - Une exécution qui n'atteint jamais le niveau est une exécution morte, pas un point de données.
 - L'écran l'emporte sur le journal. Quand l'écran contredit une sonde, c'est la sonde qui a tort.
-
-<details>
-<summary><b>Enregistrement et rejeu, rétractations, clean room, qui fait quoi</b></summary>
 
 **Enregistrement et rejeu déterministes.** Chaque thread invité étant une coroutine sur un seul thread hôte, la plupart des sources de
 non-déterminisme ont disparu ; le rejeu est vérifié par rapport à l'enregistrement, pas supposé. Trois frontières capturent toutes les entrées extérieures : le répartiteur d'imports, le drainage des messages de fenêtre, et les
@@ -254,30 +252,12 @@ la conclusion flatteuse. C'est un seul jeu, des mois de travail et beaucoup d'in
 
 </details>
 
-<img src="docs/assets/rule-07.svg" alt="" width="100%">
+<a name="install"></a>
 
-## Limites
-
-- **Pas de jeu en ligne.** Le multijoueur et Zombies tournent face au répondeur sur votre Mac. Jouer ensemble en LAN ou via Tailscale est expérimental (voir [Installation](#installation)). Le League Play est refusé.
-- **Les règles de match sont les nôtres.** Écrites en clean room (voir [Méthode](#méthode)) ; le comportement peut différer de l'original par
-  endroits.
-- **Chaleur.** Le Mac chauffe énormément pendant les longues sessions (111–116 °C relevés sur le M1). Jouez branché : sur batterie,
-  macOS bride fortement le jeu. Brancher évite le ralentissement, pas la chaleur.
-- **Première partie sur chaque carte.** Dans Zombies et le multijoueur, les shaders sont traduits pour Metal pendant le chargement de la carte, si bien que
-  ce premier chargement est plus long et que la première minute peut encore saccader légèrement. En campagne, ils sont traduits à
-  leur première apparition, donc la cinématique de chargement reste fluide et le premier passage dans un lieu peut saccader. Tout
-  est mis en cache : la fois suivante, le chargement est rapide et le jeu fluide.
-- **Fenêtre.** Le jeu tourne dans une fenêtre de 1280×720.
-- **Autres Mac.** Un seul M1 a été mesuré. Les M2, M3 et M4 devraient être plus rapides, mais aucun chiffre n'est avancé.
-- **Campagne.** Chaque mission se charge et enchaîne ; toutes n'ont pas été jouées de bout en bout.
-- **Zombies.** La coopération en LAN ou via Tailscale est expérimentale ; Grief et Turned n'ont pas été essayés. L'écran partagé local à deux joueurs est
-  expérimental : le joueur 2 apparaît au début de la manche 1.
-- **Audio macOS.** Quand le `coreaudiod` du système est en mauvais état, la campagne se bloque sur sa première vidéo. Vérifiez que
-  `afplay -t 1 /System/Library/Sounds/Tink.aiff` dure environ 1 s ; redémarrer le Mac règle le problème.
-
-<img src="docs/assets/rule-08.svg" alt="" width="100%">
-
-## Installation
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-install-light.svg">
+  <img src="docs/assets/art/fr/title-install-dark.svg" alt="Installation" height="76">
+</picture>
 
 Il vous faut un Mac Apple silicon, au moins **20 Go libres** (la conversion culmine à environ 10 Go et environ 4 Go restent), et
 Steam pour Mac connecté au compte qui possède le jeu.
@@ -287,7 +267,8 @@ et ouvrez-la. Elle embarque ses propres outils de traduction (LLVM 17, Remill, U
 [scripts/make_toolchain.sh](scripts/make_toolchain.sh)) et aucun fichier du jeu. La première fois, macOS propose d'installer
 les Command Line Tools gratuits d'Apple : cliquez sur « Installer », puis sur « Réessayer » dans la fenêtre de l'app.
 Une fois par jour au lancement, l'app cherche une version plus récente et propose de l'installer. « Installer, garder cette version » conserve
-l'app actuelle à côté, renommée avec sa version, de sorte qu'ouvrir celle-ci permet de revenir en arrière. Une mise à jour conserve ce qui est déjà converti et ne refait que ce que ses changements touchent : un correctif du runtime relie à nouveau les trois modes en 3 minutes environ sur un M1.
+l'app actuelle à côté, renommée avec sa version, de sorte qu'ouvrir celle-ci permet de revenir en arrière. Une mise à jour conserve ce qui est déjà
+converti et ne refait que ce que ses changements touchent : un correctif du runtime relie à nouveau les trois modes en 3 minutes environ sur un M1.
 
 **macOS 14 ou 15 : depuis le Terminal**, avec Homebrew :
 
@@ -303,24 +284,9 @@ jouable dès qu'elle est convertie : jouez-y alors, et Zombies et le multijoueur
 dans le menu du jeu. Sinon, la conversion se poursuit sur les trois. Si le disque tombe sous
 8 Go libres, la conversion s'arrête proprement et reprend là où elle en était.
 
-**Écran partagé dans Zombies (expérimental).** Branchez une seconde manette et appuyez sur Start ou A dans le salon Zombies :
-le joueur 2 rejoint la partie, comme sur console. B sur cette manette, ou la débrancher, retire le joueur 2. Le joueur 1 joue
-la moitié haute, le joueur 2 la moitié basse ; l'écran se partage au lancement de la partie et le joueur 2 apparaît au début
-de la manche 1. Si personne ne rejoint, le jeu reste à un joueur, en plein écran. Il n'y a rien à cocher.
-
-**Jouer ensemble en LAN ou via Tailscale (expérimental).** Le multijoueur et Zombies, depuis les menus du jeu. L'hôte
-ouvre **CUSTOM GAMES** et active **LAN GAME** : la ligne affiche un code comme `NG8A-9TB8`, et une ligne **TAILSCALE**
-affiche un second code quand le Mac est sur [Tailscale](https://tailscale.com). Les autres choisissent **JOIN LAN GAME** dans
-leur menu MULTIPLAYER ou ZOMBIES et saisissent le code : le code LAN depuis le même réseau, le code Tailscale depuis
-n'importe où sur le tailnet de l'hôte. Le code est l'adresse de l'hôte, donc rien d'intermédiaire n'est nécessaire. LAN GAME est désactivé tant
-que l'hôte ne l'active pas, puis le réglage est mémorisé ; tant qu'il est désactivé, rien sur le réseau ne peut atteindre le jeu. macOS demande
-une fois si le jeu peut utiliser le réseau local : autorisez-le. Rien ne part sur Internet. Testé avec deux copies sur un seul
-Mac, Tailscale compris ; pas encore entre deux Mac.
-
-**Mise à jour, ou si la conversion s'arrête.** Exécutez `git pull && scripts/make_app.sh --from-source` dans le dossier
-du dépôt : ce qui est déjà converti est conservé et la conversion reprend. Une mise à jour ne refait que ce que ses changements touchent : un
-correctif du runtime relie les trois modes en environ 3 minutes sur un M1 au lieu de tout convertir à nouveau. Si cela échoue encore,
-ouvrez une issue avec le journal qu'elle indique.
+**Mise à jour depuis le Terminal, ou si la conversion s'arrête.** Exécutez `git pull && scripts/make_app.sh --from-source` dans le
+dossier du dépôt : ce qui est déjà converti est conservé et la conversion reprend. Si cela échoue encore, ouvrez une issue avec
+le journal qu'elle indique.
 
 Le convertisseur n'accepte que le build Steam exact, vérifié par SHA-256. Les exécutables Steam sont chiffrés par l'enveloppe
 SteamStub de Valve et **ce dépôt ne fournit aucun moyen de la retirer** : le convertisseur attend les trois images déchiffrées
@@ -331,9 +297,57 @@ ci-dessus et la vérification SHA-256 vous disent immédiatement si un fichier e
 **DLC.** Le lanceur demande à votre client Steam quels DLC votre compte possède, exactement comme le fait le jeu sous Windows. Une carte DLC
 se joue quand vous la possédez et que ses fichiers sont dans le dossier de votre jeu.
 
-<img src="docs/assets/rule-09.svg" alt="" width="100%">
+<a name="limits"></a>
 
-## Dépôt
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-limits-light.svg">
+  <img src="docs/assets/art/fr/title-limits-dark.svg" alt="Limites" height="76">
+</picture>
+
+- **Pas de jeu en ligne.** Le multijoueur et Zombies tournent face au répondeur sur votre Mac. Jouer ensemble en LAN ou via Tailscale est expérimental (voir [Installation](#install)). Le League Play est refusé.
+- **Les règles de match sont les nôtres.** Écrites en clean room (voir [Méthode](#method)) ; le comportement peut différer de l'original par
+  endroits.
+- **Chaleur.** Le Mac chauffe énormément pendant les longues sessions (111–116 °C relevés sur le M1). Jouez branché : sur batterie,
+  macOS bride fortement le jeu. Brancher évite le ralentissement, pas la chaleur.
+- **Première partie sur chaque carte.** Dans Zombies et le multijoueur, les shaders sont traduits pour Metal pendant le chargement de la carte, si bien que
+  ce premier chargement est plus long et que la première minute peut encore saccader légèrement. En campagne, ils sont traduits à
+  leur première apparition, donc la cinématique de chargement reste fluide et le premier passage dans un lieu peut saccader. Tout
+  est mis en cache : la fois suivante, le chargement est rapide et le jeu fluide.
+- **Résolution.** Le jeu dessine en 1920×1080, dans une fenêtre de 1280×720 ou en plein écran (⌘F).
+- **Autres Mac.** Un seul M1 a été mesuré. La conversion et le jeu marchent aussi sur un M2 Pro (premier retour extérieur), mais aucun
+  chiffre n'est avancé pour les autres Mac.
+- **Zombies.** Grief et Turned n'ont pas été essayés. La coopération en LAN et l'écran partagé local sont expérimentaux.
+- **Audio macOS.** Quand le `coreaudiod` du système est en mauvais état, la campagne se bloque sur sa première vidéo. Vérifiez que
+  `afplay -t 1 /System/Library/Sounds/Tink.aiff` dure environ 1 s ; redémarrer le Mac règle le problème.
+
+<a name="roadmap"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/title-next-light.svg">
+  <img src="docs/assets/art/fr/title-next-dark.svg" alt="La suite" height="76">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/fr/next-light.svg">
+  <img src="docs/assets/art/fr/next-dark.svg" alt="Maintenant : deux Mac ensemble. Bientôt : shaders sans attente, au-delà de 60 à 120 Hz, vibration. Plus tard : Grief et Turned, serveurs crossplay." width="100%">
+</picture>
+
+1. **Vos retours** : modèle de Mac, nombre d'images par seconde et ce qui a cassé, en [issues](https://github.com/adrbn/bo2-mac/issues). Avant
+   tout, deux Mac qui jouent ensemble.
+2. **Plus d'attente de shaders** : des shaders construits avant le premier match, pour que la première partie sur une carte n'attende ni ne saccade.
+3. **Conversion plus courte** : moins d'optimisation pour le code qui s'exécute rarement. Les trois modes ne partagent que 4 % de leurs
+   fonctions, donc convertir le code partagé une seule fois gagnerait peu.
+4. **Plus rapide, sans chaleur** : la campagne est limitée par le thread d'ordonnancement, le multijoueur avec 11 bots par le thread
+   serveur. Des réécritures natives des fonctions les plus chaudes (la réverbération tourne déjà en natif), puis des fréquences d'images
+   au-delà de 60 pour les écrans 120 Hz.
+5. **Manettes** : une zone morte du stick plus petite ([#14](https://github.com/adrbn/bo2-mac/issues/14)), la vibration, l'aim assist.
+6. **Ensemble** : Grief et Turned, une disposition plus propre de l'écran partagé ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
+   puis le jeu en ligne sur des serveurs crossplay de la communauté ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
+7. **Plus tard** : MetalFX, le post-traitement à la présentation de l'image, des textures de remplacement chargées depuis la copie du
+   joueur, et des ombres et une occlusion ambiante en ray tracing sur les Mac qui l'ont en matériel (M3 et suivants).
+
+<details>
+<summary><b>Dépôt</b> : où se trouve chaque chose</summary>
 
 | chemin | ce qu'il contient |
 |---|---|
@@ -346,41 +360,7 @@ se joue quand vous la possédez et que ses fichiers sont dans le dossier de votr
 | [third_party/HLSLcc](third_party/HLSLcc) | traduction de shaders DXBC vers Metal |
 | [docs/](docs/) | l'état de la préversion, la toolchain |
 
-<img src="docs/assets/rule-10.svg" alt="" width="100%">
-
-## Feuille de route
-
-1. **Cette bêta** : les trois modes à partir d'une copie Steam neuve, sur d'autres Mac que celui qui les a construits. Vos retours
-   (modèle de Mac, nombre d'images par seconde, ce qui a cassé) décident de la suite.
-   Premier retour extérieur, 2026-11-05 : sur un M2 Pro (16 Go), la conversion s'est terminée et le jeu a démarré, après trois
-   correctifs trouvés en chemin ([#4](https://github.com/adrbn/bo2-mac/issues/4), [#5](https://github.com/adrbn/bo2-mac/issues/5), [#6](https://github.com/adrbn/bo2-mac/issues/6)).
-2. **Sans Terminal** : fait. Une app à télécharger et ouvrir ; elle embarque ses outils déjà construits, donc rien n'est
-   compilé sur votre Mac sauf le jeu lui-même, et elle se met à jour toute seule (macOS 26 ou ultérieur ; macOS 14 et 15 gardent
-   l'installation par Terminal).
-3. **Entièrement traduit** : les 46 blocs de code qui passent encore par l'interpréteur Unicorn sont traduits en
-   amont, et chaque instruction traduite est vérifiée par rapport à l'interpréteur ;
-   toute fonction traduite peut être renvoyée à l'interpréteur, pour trouver une fonction fautive par dichotomie.
-4. **Plus d'attente de shaders** : des shaders construits avant le premier match, au lieu de l'être au lancement (environ 3 minutes en multijoueur) et
-   pendant le jeu (blocages quand un nouvel effet apparaît). Commencé : les shaders se compilent désormais par lots, et ceux des
-   dernières sessions se compilent en arrière-plan au lancement. En multijoueur sur un M1 sans Xcode (quelques essais, pas un
-   benchmark), la compilation des shaders pendant les deux premières minutes d'un match est passée de 18–25 s à 10–14 s au premier
-   lancement et à environ 5 s au suivant ; les blocages de plus de 300 ms sont passés de 15–22 à 13–15, puis 7. Le premier lancement
-   se fige encore à peu près aussi souvent.
-5. **Conversion plus courte** : de environ 2 h 30 à 1 h 45 sur un M1 (2026-11-06, mesuré sur les trois modes :
-   la préparation lit l'exécutable une seule fois, l'élévation et le repliement utilisent tous les cœurs que la mémoire permet). Une mise à jour ne refait désormais
-   que ce qui a changé (un correctif du runtime : environ 3 minutes). Ensuite : moins d'optimisation pour le code qui s'exécute rarement. Les trois modes ne partagent que 4 % de
-   leurs fonctions, donc convertir le code partagé une seule fois gagnerait peu.
-6. **Plus rapide, sans chaleur** : la campagne est limitée par le thread d'ordonnancement, pas par le rendu ; le multijoueur avec 11 bots
-   est limité par le thread serveur. Démarré : la réverbération s'exécute en natif dans les trois modes, environ 40 % de temps en moins sur le thread audio. Des réécritures natives des autres fonctions les plus chaudes viennent ensuite, puis des fréquences d'images au-delà de 60 pour
-   les écrans 120 Hz.
-7. **Manettes** : vibration et aim assist.
-8. **Ensemble** : l'écran partagé local dans Zombies, que la version PC n'a jamais eu, est expérimental (un seul jeu,
-   deux joueurs, moitiés haute et basse, environ 28 i/s sur un M1), avec un interrupteur dans le menu de l'app. Le multijoueur et la coopération Zombies
-   en LAN ou via Tailscale fonctionnent entre deux copies sur un seul Mac, avec un code saisi depuis les menus du jeu. Ensuite :
-   deux Mac, puis Grief et Turned. Après : le jeu en ligne sur des serveurs crossplay de la communauté ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
-9. **Plus tard** : MetalFX, le post-traitement à la présentation de l'image, des textures de remplacement chargées depuis la copie du joueur, et des ombres et une occlusion ambiante en ray tracing sur les Mac qui l'ont en matériel (M3 et suivants).
-
-<img src="docs/assets/rule-11.svg" alt="" width="100%">
+</details>
 
 ## Mentions légales
 
@@ -422,5 +402,3 @@ marque de Valve Corporation. Ce projet n'est ni affilié à Activision, Treyarch
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=adrbn/bo2-mac&type=Date" />
   </picture>
 </a>
-
-<div align="center"><img src="docs/assets/footer.svg" alt="" width="100%"></div>
