@@ -90,7 +90,8 @@ if [ -z "$E" ] || ! kill -0 "$E" 2>/dev/null; then
 fi
 if ! cmp -s "$R/version" "$W/.version" && { [ -z "$E" ] || ! kill -0 "$E" 2>/dev/null; }; then
   echo "working copy -> $W"
-  mkdir -p "$W" && ditto --clone "$R/bo2" "$W" && cp "$R/version" "$W/.version" || alerte "$T3 $W"
+  # cp -c clones over files that already exist; ditto --clone writes a full copy into them
+  mkdir -p "$W" && cp -cRp "$R/bo2/." "$W/" && cp "$R/version" "$W/.version" || alerte "$T3 $W"
 fi
 # The bundle's tools, read in place (it may move, or be translocated) through a link with no space in its path: the
 # build scripts take tool paths unquoted, and the bundle is "Black Ops II.app".
