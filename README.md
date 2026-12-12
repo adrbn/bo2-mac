@@ -303,6 +303,11 @@ already converted is kept. If it still fails, open an issue with the log it name
 **Your game files**
 
 - Only the exact Steam build is accepted, checked by SHA-256.
+- Steam may update the game: the build this port translates stays downloadable. When your game folder has a newer
+  build, the app says so, and its **Download from Steam** button runs `bash ~/.bo2-native/app-local/scripts/get_steam_build.sh` in Terminal.
+  With your Steam account, it puts the three exes of that build in `~/.bo2-native/steam/download/`. It installs
+  Valve's `steamcmd` with Homebrew if needed, and the first sign-in asks for your password and Steam Guard code. Then
+  remove the wrapper from these three files as below.
 - The Steam executables are encrypted by Valve's SteamStub wrapper, and **this repository provides no way to remove
   it**. Make the three decrypted images yourself from the copy you bought, with a separate tool of your choice.
 - Put them in `~/.bo2-native/steam/` as `t6sp.exe.unpacked.exe`, `t6mp.exe.unpacked.exe` and `t6zm.exe.unpacked.exe`.

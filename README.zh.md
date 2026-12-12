@@ -297,6 +297,10 @@ scripts/make_app.sh --from-source
 **你的游戏文件**
 
 - 只接受确切的 Steam 版本，通过 SHA-256 校验。
+- Steam 可能会更新游戏，但本移植所转换的版本仍可下载。如果你的游戏文件夹里是更新的版本，应用会提示，它的
+  **Download from Steam** 按钮会在终端中运行 `bash ~/.bo2-native/app-local/scripts/get_steam_build.sh`。它用你的 Steam 账号把该版本的三个 exe
+  放到 `~/.bo2-native/steam/download/`。需要时它会用 Homebrew 安装 `steamcmd`（Valve），首次登录会要求输入密码和
+  Steam Guard 验证码。然后按下文去掉这三个文件的封装。
 - Steam 的可执行文件由 Valve 的 SteamStub 包装器加密，**本仓库不提供任何移除它的方法**。请用你所购买的副本，
   借助你自行选择的另一个工具，自己制作三个已解密的镜像。
 - 把它们放在 `~/.bo2-native/steam/` 中，命名为 `t6sp.exe.unpacked.exe`、`t6mp.exe.unpacked.exe` 和
