@@ -325,6 +325,7 @@ scripts/make_app.sh --from-source
 - **각 맵의 첫 게임.** 셰이더는 처음 쓰일 때 Metal용으로 번역되므로 첫 로딩이 더 길고 첫 1분 동안은 히치가 있을 수
   있습니다. 모든 것이 캐시되므로 다음부터는 빠르게 로드되고 부드럽게 실행됩니다.
 - **해상도.** 게임은 1920×1080으로 렌더링하며, 1280×720 창 또는 전체 화면(⌘F)으로 표시합니다.
+- **컨트롤러.** Xbox와 PlayStation 컨트롤러를 유선 또는 Bluetooth로 지원하며 진동도 됩니다. Bluetooth로 연결한 DualSense만 테스트했습니다.
 - **다른 Mac.** 측정된 것은 M1 한 대뿐입니다. M2 Pro에서도 변환과 실행이 되었지만(첫 외부 보고), 다른 Mac에 대한
   수치는 주장하지 않습니다.
 - **Zombies.** Grief와 Turned는 시도해 보지 않았습니다. LAN 협동과 로컬 분할 화면은 실험적입니다.
@@ -340,7 +341,7 @@ scripts/make_app.sh --from-source
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/ko/next-light.svg">
-  <img src="docs/assets/art/ko/next-dark.svg" alt="지금: Mac 두 대로 함께. 곧: 셰이더 대기 없음, 120 Hz에서 60 이상, 진동. 나중에: Grief와 Turned, 크로스플레이 서버." width="100%">
+  <img src="docs/assets/art/ko/next-dark.svg" alt="지금: Mac 두 대로 함께. 곧: 셰이더 대기 없음, 120 Hz에서 60 이상, 에임 어시스트. 나중에: Grief와 Turned, 크로스플레이 서버." width="100%">
 </picture>
 
 1. **여러분의 보고**: Mac 모델, 프레임 레이트, 무엇이 망가졌는지를 [이슈](https://github.com/adrbn/bo2-mac/issues)로 알려 주세요.
@@ -350,7 +351,7 @@ scripts/make_app.sh --from-source
    공유 코드를 한 번만 변환해서는 얻는 것이 적습니다.
 4. **더 빠르게, 발열 없이**: 캠페인은 스케줄러 스레드가, 봇 11명의 멀티플레이어는 서버 스레드가 병목입니다.
    가장 뜨거운 함수들의 네이티브 재작성(리버브는 이미 네이티브로 실행됩니다), 그다음은 120 Hz 화면을 위한 60 초과 프레임 레이트입니다.
-5. **컨트롤러**: 더 작은 스틱 데드존([#14](https://github.com/adrbn/bo2-mac/issues/14)), 진동, 에임 어시스트, PlayStation 컨트롤러 사용 시 PlayStation 버튼 아이콘.
+5. **컨트롤러**: 에임 어시스트, PlayStation 컨트롤러 사용 시 PlayStation 버튼 아이콘.
 6. **함께**: Grief와 Turned, 더 깔끔한 분할 화면 레이아웃([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    그다음 커뮤니티 크로스플레이 서버에서의 온라인 플레이([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **나중에**: MetalFX, 프레임을 표시할 때의 포스트 프로세싱, 플레이어 본인의 사본에서 불러오는 교체 텍스처, 하드웨어 레이

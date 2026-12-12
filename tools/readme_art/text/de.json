@@ -14,7 +14,7 @@
             ["8 → 0", "Ein Rundungsmodus ließ die Kamera wackeln"],
             ["12 → 0", "Unser eigenes Log ließ es ruckeln"]],
   "next": [["Jetzt", ["Zwei Macs zusammen"]],
-           ["Bald", ["Kein Shader-Warten", "Über 60 bei 120 Hz", "Vibration"]],
+           ["Bald", ["Kein Shader-Warten", "Über 60 bei 120 Hz", "Zielhilfe"]],
            ["Später", ["Grief und Turned", "Crossplay-Server"]]],
   "stats": [["150.000", "übersetzte Funktionen"], ["0", "Zeilen Wine"], ["1", "nativer Prozess"]]
 }

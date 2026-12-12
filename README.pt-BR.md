@@ -343,6 +343,7 @@ convertido é mantido. Se ainda assim falhar, abra uma issue com o log que ele i
   carregamento é mais longo e o primeiro minuto pode engasgar. Tudo fica em cache: da próxima vez, carrega rápido e roda
   fluido.
 - **Resolução.** O jogo renderiza em 1920×1080, em uma janela de 1280×720 ou em tela cheia (⌘F).
+- **Controles.** Controles de Xbox e PlayStation, com fio ou por Bluetooth, com vibração. Só um DualSense por Bluetooth foi testado.
 - **Outros Macs.** Apenas um M1 foi medido. O jogo também converte e roda em um M2 Pro (primeiro relato externo), mas
   nenhum número é afirmado para outros Macs.
 - **Zombies.** Grief e Turned não foram testados. O co-op por LAN e a tela dividida local são experimentais.
@@ -358,7 +359,7 @@ convertido é mantido. Se ainda assim falhar, abra uma issue com o log que ele i
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/pt-BR/next-light.svg">
-  <img src="docs/assets/art/pt-BR/next-dark.svg" alt="Agora: dois Macs juntos. Em breve: sem espera de shaders, acima de 60 a 120 Hz, vibração. Depois: Grief e Turned, servidores crossplay." width="100%">
+  <img src="docs/assets/art/pt-BR/next-dark.svg" alt="Agora: dois Macs juntos. Em breve: sem espera de shaders, acima de 60 a 120 Hz, aim assist. Depois: Grief e Turned, servidores crossplay." width="100%">
 </picture>
 
 1. **Os seus relatos**: modelo do Mac, taxa de quadros e o que quebrou, como [issues](https://github.com/adrbn/bo2-mac/issues).
@@ -370,7 +371,7 @@ convertido é mantido. Se ainda assim falhar, abra uma issue com o log que ele i
 4. **Mais rápido, sem calor**: a campanha é limitada pela thread do scheduler, o multiplayer com 11 bots pela thread
    do servidor. Reescritas nativas das funções mais quentes (a reverberação já roda nativamente), depois taxas de
    quadros acima de 60 para telas de 120 Hz.
-5. **Controles**: uma zona morta menor no analógico ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibração, aim assist, ícones de botões do PlayStation com um controle de PlayStation.
+5. **Controles**: aim assist, ícones de botões do PlayStation com um controle de PlayStation.
 6. **Juntos**: Grief e Turned, um layout de tela dividida mais limpo ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    depois jogo online em servidores crossplay da comunidade ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Mais tarde**: MetalFX, pós-processamento na apresentação do quadro, texturas de substituição carregadas a partir

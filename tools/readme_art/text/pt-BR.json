@@ -14,7 +14,7 @@
             ["8 → 0", "Um modo de arredondamento sacudia a câmera"],
             ["12 → 0", "Nosso próprio log causava os engasgos"]],
   "next": [["Agora", ["Dois Macs juntos"]],
-           ["Em breve", ["Sem espera de shaders", "Acima de 60 a 120 Hz", "Vibração"]],
+           ["Em breve", ["Sem espera de shaders", "Acima de 60 a 120 Hz", "Aim assist"]],
            ["Depois", ["Grief e Turned", "Servidores crossplay"]]],
   "stats": [["150.000", "funções traduzidas"], ["0", "linhas de Wine"], ["1", "processo nativo"]]
 }

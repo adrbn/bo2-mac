@@ -14,7 +14,7 @@
             ["8 → 0", "Un arrotondamento faceva tremare la visuale"],
             ["12 → 0", "Il nostro stesso log causava gli scatti"]],
   "next": [["Ora", ["Due Mac insieme"]],
-           ["Presto", ["Shader senza attesa", "Oltre 60 a 120 Hz", "Vibrazione"]],
+           ["Presto", ["Shader senza attesa", "Oltre 60 a 120 Hz", "Aim assist"]],
            ["Più avanti", ["Grief e Turned", "Server crossplay"]]],
   "stats": [["150.000", "funzioni tradotte"], ["0", "righe di Wine"], ["1", "processo nativo"]]
 }

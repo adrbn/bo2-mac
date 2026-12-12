@@ -14,7 +14,7 @@
             ["8 → 0", "Un modo de redondeo hacía temblar la cámara"],
             ["12 → 0", "Nuestro propio log causaba los tirones"]],
   "next": [["Ahora", ["Dos Mac juntos"]],
-           ["Pronto", ["Shaders sin espera", "Más de 60 a 120 Hz", "Vibración"]],
+           ["Pronto", ["Shaders sin espera", "Más de 60 a 120 Hz", "Aim assist"]],
            ["Más adelante", ["Grief y Turned", "Servidores crossplay"]]],
   "stats": [["150 000", "funciones traducidas"], ["0", "líneas de Wine"], ["1", "proceso nativo"]]
 }

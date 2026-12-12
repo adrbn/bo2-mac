@@ -332,6 +332,7 @@ Lo ya convertido se conserva. Si aun así falla, abre un issue con el log que in
 - **Primera partida en cada mapa.** Los shaders se traducen a Metal la primera vez que se usan, así que la primera carga
   es más larga y el primer minuto puede dar tirones. Todo se guarda en caché: la próxima vez carga rápido y va fluido.
 - **Resolución.** El juego dibuja a 1920×1080, en una ventana de 1280×720 o a pantalla completa (⌘F).
+- **Mandos.** Mandos de Xbox y PlayStation, con cable o por Bluetooth, con vibración. Solo se ha probado un DualSense por Bluetooth.
 - **Otros Mac.** Solo se ha medido un M1. También convierte y funciona en un M2 Pro (primer informe externo), pero no se afirma
   ninguna cifra para otros Mac.
 - **Zombies.** Grief y Turned no se han probado. El cooperativo por LAN y la pantalla dividida local son experimentales.
@@ -347,7 +348,7 @@ Lo ya convertido se conserva. Si aun así falla, abre un issue con el log que in
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/es/next-light.svg">
-  <img src="docs/assets/art/es/next-dark.svg" alt="Ahora: dos Mac juntos. Pronto: shaders sin espera, más de 60 a 120 Hz, vibración. Más adelante: Grief y Turned, servidores crossplay." width="100%">
+  <img src="docs/assets/art/es/next-dark.svg" alt="Ahora: dos Mac juntos. Pronto: shaders sin espera, más de 60 a 120 Hz, aim assist. Más adelante: Grief y Turned, servidores crossplay." width="100%">
 </picture>
 
 1. **Tus informes**: modelo de Mac, tasa de fotogramas y qué falló, como [issues](https://github.com/adrbn/bo2-mac/issues). Sobre
@@ -358,7 +359,7 @@ Lo ya convertido se conserva. Si aun así falla, abre un issue con el log que in
 4. **Más rápido, sin calor**: la campaña está limitada por el hilo del planificador, el multijugador con 11 bots por el hilo del
    servidor. Reescrituras nativas de las funciones más calientes (la reverberación ya se ejecuta de forma nativa), y luego tasas de
    fotogramas superiores a 60 para pantallas de 120 Hz.
-5. **Mandos**: una zona muerta del stick más pequeña ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibración, aim assist, iconos de botones de PlayStation con un mando de PlayStation.
+5. **Mandos**: aim assist, iconos de botones de PlayStation con un mando de PlayStation.
 6. **Juntos**: Grief y Turned, una disposición más limpia de la pantalla dividida ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    y después juego en línea en servidores crossplay de la comunidad ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Más adelante**: MetalFX, posprocesado al presentar el fotograma, texturas de reemplazo cargadas desde la propia copia del jugador,

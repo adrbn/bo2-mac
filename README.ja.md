@@ -334,6 +334,7 @@ scripts/make_app.sh --from-source
 - **各マップの最初のゲーム。** シェーダーは初めて使われるときに Metal 向けに変換されるため、最初のロードは長くなり、
   最初の 1 分間はカクつくことがあります。すべてキャッシュされるので、次回からは高速にロードされ、滑らかに動作します。
 - **解像度。** ゲームは 1920×1080 で描画し、1280×720 のウィンドウまたはフルスクリーン(⌘F)で表示します。
+- **コントローラー。** Xbox と PlayStation のコントローラーに有線または Bluetooth で対応し、振動もあります。テスト済みは Bluetooth 接続の DualSense のみです。
 - **他の Mac。** 計測したのは M1 1 台のみです。M2 Pro でも変換と動作が確認されていますが(最初の外部からの報告)、
   他の Mac について数値は主張しません。
 - **Zombies。** Grief と Turned は試していません。LAN 経由の協力プレイとローカルの画面分割は実験的です。
@@ -349,7 +350,7 @@ scripts/make_app.sh --from-source
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/ja/next-light.svg">
-  <img src="docs/assets/art/ja/next-dark.svg" alt="今: 2 台の Mac で一緒に。もうすぐ: シェーダー待ちなし、120 Hz で 60 超え、振動。その先: Grief と Turned、クロスプレイサーバー。" width="100%">
+  <img src="docs/assets/art/ja/next-dark.svg" alt="今: 2 台の Mac で一緒に。もうすぐ: シェーダー待ちなし、120 Hz で 60 超え、エイムアシスト。その先: Grief と Turned、クロスプレイサーバー。" width="100%">
 </picture>
 
 1. **皆さんの報告**: Mac のモデル、フレームレート、何が壊れたかを [issue](https://github.com/adrbn/bo2-mac/issues) で。
@@ -360,7 +361,7 @@ scripts/make_app.sh --from-source
 4. **より速く、発熱なしで**: キャンペーンはスケジューラスレッドが律速で、ボット 11 体のマルチプレイヤーはサーバースレッドが
    律速です。最もホットな関数をネイティブで書き直し(リバーブはすでにネイティブで動いています)、その後 120 Hz の画面向けに
    60 を超えるフレームレートを目指します。
-5. **コントローラー**: スティックのデッドゾーンの縮小([#14](https://github.com/adrbn/bo2-mac/issues/14))、振動、エイムアシスト、PlayStation コントローラー使用時の PlayStation ボタンアイコン。
+5. **コントローラー**: エイムアシスト、PlayStation コントローラー使用時の PlayStation ボタンアイコン。
 6. **一緒に**: Grief と Turned、より整った画面分割のレイアウト([#14](https://github.com/adrbn/bo2-mac/issues/14))、
    その後、コミュニティのクロスプレイサーバーでのオンラインプレイ([#17](https://github.com/adrbn/bo2-mac/issues/17))。
 7. **その先**: MetalFX、フレーム提示時のポストプロセス、プレイヤー自身のコピーから読み込む差し替えテクスチャ、

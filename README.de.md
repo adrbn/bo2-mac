@@ -349,6 +349,7 @@ nennt.
   länger dauert und die erste Minute ruckeln kann. Alles wird zwischengespeichert: Beim nächsten Mal lädt es schnell und
   läuft flüssig.
 - **Auflösung.** Das Spiel rendert in 1920×1080, in einem Fenster von 1280×720 oder im Vollbild (⌘F).
+- **Controller.** Xbox- und PlayStation-Controller, per Kabel oder Bluetooth, mit Vibration. Getestet wurde nur ein DualSense über Bluetooth.
 - **Andere Macs.** Nur ein M1 wurde gemessen. Auf einem M2 Pro konvertiert und läuft es ebenfalls (erster externer
   Bericht), aber für andere Macs wird keine Zahl behauptet.
 - **Zombies.** Grief und Turned wurden nicht ausprobiert. Koop über LAN und lokaler Splitscreen sind experimentell.
@@ -364,7 +365,7 @@ nennt.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/de/next-light.svg">
-  <img src="docs/assets/art/de/next-dark.svg" alt="Jetzt: zwei Macs zusammen. Bald: kein Shader-Warten, über 60 bei 120 Hz, Vibration. Später: Grief und Turned, Crossplay-Server." width="100%">
+  <img src="docs/assets/art/de/next-dark.svg" alt="Jetzt: zwei Macs zusammen. Bald: kein Shader-Warten, über 60 bei 120 Hz, Zielhilfe. Später: Grief und Turned, Crossplay-Server." width="100%">
 </picture>
 
 1. **Deine Berichte**: Mac-Modell, Bildrate und was kaputtging, als [Issues](https://github.com/adrbn/bo2-mac/issues).
@@ -376,7 +377,7 @@ nennt.
 4. **Schneller, ohne Hitze**: Die Kampagne ist durch den Scheduler-Thread begrenzt, Mehrspieler mit 11 Bots durch den
    Server-Thread. Native Neuschreibungen der heißesten Funktionen (der Hall läuft schon nativ), dann Bildraten über 60
    für 120-Hz-Bildschirme.
-5. **Controller**: eine kleinere Stick-Deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), Vibration, Zielhilfe, PlayStation-Tastensymbole mit einem PlayStation-Controller.
+5. **Controller**: Zielhilfe, PlayStation-Tastensymbole mit einem PlayStation-Controller.
 6. **Gemeinsam**: Grief und Turned, ein saubereres Splitscreen-Layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    danach Onlinespiel auf Crossplay-Servern der Community ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Später**: MetalFX, Nachbearbeitung bei der Präsentation des Bildes, Ersatztexturen, geladen aus der eigenen Kopie

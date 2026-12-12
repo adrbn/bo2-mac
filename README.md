@@ -326,6 +326,7 @@ already converted is kept. If it still fails, open an issue with the log it name
 - **First game on each map.** Shaders are translated for Metal on first use, so the first load is longer and the first
   minute can hitch. Everything is cached: the next time, it loads fast and runs smooth.
 - **Resolution.** The game draws at 1920×1080, in a 1280×720 window or full screen (⌘F).
+- **Controllers.** Xbox and PlayStation pads, wired or over Bluetooth, with vibration. Only a DualSense over Bluetooth has been tested.
 - **Other Macs.** Only one M1 has been measured. It also converts and runs on an M2 Pro (first outside report), but no
   number is claimed for other Macs.
 - **Zombies.** Grief and Turned have not been tried. Co-op over LAN and local split screen are experimental.
@@ -341,7 +342,7 @@ already converted is kept. If it still fails, open an issue with the log it name
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/next-light.svg">
-  <img src="docs/assets/art/next-dark.svg" alt="Now: two Macs together. Soon: no shader wait, above 60 at 120 Hz, vibration. Later: Grief and Turned, crossplay servers." width="100%">
+  <img src="docs/assets/art/next-dark.svg" alt="Now: two Macs together. Soon: no shader wait, above 60 at 120 Hz, aim assist. Later: Grief and Turned, crossplay servers." width="100%">
 </picture>
 
 1. **Your reports**: Mac model, frame rate and what broke, as [issues](https://github.com/adrbn/bo2-mac/issues). Above
@@ -352,7 +353,7 @@ already converted is kept. If it still fails, open an issue with the log it name
 4. **Faster, without heat**: the campaign is bound by the scheduler thread, multiplayer with 11 bots by the server
    thread. Native rewrites of the hottest functions (the reverb already runs natively), then frame rates above 60 for
    120 Hz screens.
-5. **Controllers**: a smaller stick deadzone ([#14](https://github.com/adrbn/bo2-mac/issues/14)), vibration, aim assist, PlayStation button icons with a PlayStation controller.
+5. **Controllers**: aim assist, PlayStation button icons with a PlayStation controller.
 6. **Together**: Grief and Turned, a cleaner split screen layout ([#14](https://github.com/adrbn/bo2-mac/issues/14)),
    then online play on community crossplay servers ([#17](https://github.com/adrbn/bo2-mac/issues/17)).
 7. **Later**: MetalFX, post-processing when the frame is presented, replacement textures loaded from the player's own

@@ -14,7 +14,7 @@
             ["8 → 0", "Un mode d’arrondi secouait la caméra"],
             ["12 → 0", "Notre propre journal causait les saccades"]],
   "next": [["Maintenant", ["Deux Mac ensemble"]],
-           ["Bientôt", ["Shaders sans attente", "Au-delà de 60 à 120 Hz", "Vibration"]],
+           ["Bientôt", ["Shaders sans attente", "Au-delà de 60 à 120 Hz", "Aim assist"]],
            ["Plus tard", ["Grief et Turned", "Serveurs crossplay"]]],
   "stats": [["150 000", "fonctions traduites"], ["0", "ligne de Wine"], ["1", "processus natif"]]
 }

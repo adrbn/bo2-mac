@@ -320,6 +320,7 @@ scripts/make_app.sh --from-source
 - **每张地图的首局游戏。** 着色器在首次使用时为 Metal 翻译，因此首次加载更长，第一分钟可能会卡顿。一切
   都会被缓存：下一次，加载很快，运行也很流畅。
 - **分辨率。** 游戏以 1920×1080 渲染，显示在 1280×720 的窗口中或全屏（⌘F）。
+- **手柄。** 支持有线或蓝牙连接的 Xbox 和 PlayStation 手柄，带振动。目前只测试过蓝牙连接的 DualSense。
 - **其他 Mac。** 只测量过一台 M1。它在 M2 Pro 上也能转换并运行（首份外部报告），但我们不声称其他 Mac 上的任何数字。
 - **Zombies。** Grief 和 Turned 尚未尝试。局域网合作和本地分屏是实验性的。
 - **macOS 音频。** 当系统的 `coreaudiod` 状态不正常时，战役会卡在它的第一段视频上。请检查
@@ -334,7 +335,7 @@ scripts/make_app.sh --from-source
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/art/zh/next-light.svg">
-  <img src="docs/assets/art/zh/next-dark.svg" alt="现在：两台 Mac 联机。很快：无需等待着色器、120 Hz 下超过 60 帧、手柄振动。以后：Grief 和 Turned、跨平台服务器。" width="100%">
+  <img src="docs/assets/art/zh/next-dark.svg" alt="现在：两台 Mac 联机。很快：无需等待着色器、120 Hz 下超过 60 帧、辅助瞄准。以后：Grief 和 Turned、跨平台服务器。" width="100%">
 </picture>
 
 1. **你的报告**：Mac 型号、帧率以及哪里出了问题，请提交 [issue](https://github.com/adrbn/bo2-mac/issues)。
@@ -343,7 +344,7 @@ scripts/make_app.sh --from-source
 3. **更短的转换**：对很少运行的代码减少优化。三种模式只共享其 4 % 的函数，因此只转换一次共享代码收益不大。
 4. **更快，且不发热**：战役受限于调度线程，有 11 个机器人的多人模式受限于服务器线程。对最热点的函数进行原生重写
    （混响已经以原生方式运行），然后是面向 120 Hz 屏幕的高于 60 的帧率。
-5. **手柄**：更小的摇杆死区（[#14](https://github.com/adrbn/bo2-mac/issues/14)）、振动、辅助瞄准、使用 PlayStation 手柄时显示 PlayStation 按键图标。
+5. **手柄**：辅助瞄准、使用 PlayStation 手柄时显示 PlayStation 按键图标。
 6. **一起玩**：Grief 和 Turned、更整洁的分屏布局（[#14](https://github.com/adrbn/bo2-mac/issues/14)），
    之后是在社区跨平台服务器上联网游戏（[#17](https://github.com/adrbn/bo2-mac/issues/17)）。
 7. **以后**：MetalFX、画面呈现时的后期处理，从玩家自己的副本加载的替换纹理，以及在支持硬件光线追踪的 Mac

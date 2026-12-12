@@ -61,7 +61,7 @@ EN = {
               ["8 → 0", "One rounding mode shook the camera"],
               ["12 → 0", "Our own log caused the stutter"]],
     "next": [["Now", ["Two Macs together"]],
-             ["Soon", ["No shader wait", "Above 60 at 120 Hz", "Vibration"]],
+             ["Soon", ["No shader wait", "Above 60 at 120 Hz", "Aim assist"]],
              ["Later", ["Grief and Turned", "Crossplay servers"]]],
     "stats": [["150,000", "functions translated"], ["0", "lines of Wine"], ["1", "native process"]],
 }
