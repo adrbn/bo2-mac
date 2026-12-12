@@ -311,6 +311,11 @@ scripts/make_app.sh --from-source
 **ゲームファイル**
 
 - 受け付けるのは、SHA-256 で確認できる Steam ビルドそのものだけです。
+- Steam でゲームが更新されることがありますが、この移植版が変換するビルドは引き続きダウンロードできます。ゲームフォルダの
+  ビルドが新しい場合はアプリがそう表示し、**Steamからダウンロード** ボタンでターミナルから `bash ~/.bo2-native/app-local/scripts/get_steam_build.sh`
+  を実行します。ご自分の Steam アカウントで、そのビルドの exe 3 つを `~/.bo2-native/steam/download/` に置きます。必要なら
+  Homebrew で `steamcmd`（Valve）をインストールし、初回のサインインではパスワードと Steam Guard コードを求められます。
+  そのあと、この 3 つのファイルから下記のとおりラッパーを外してください。
 - Steam の実行ファイルは Valve の SteamStub ラッパーで暗号化されており、**このリポジトリにはそれを除去する手段は一切ありません**。
   復号済みの 3 つのイメージは、購入したコピーから、別途お好みのツールで、ご自身で作成してください。
 - それらを `~/.bo2-native/steam/` に `t6sp.exe.unpacked.exe`、`t6mp.exe.unpacked.exe`、`t6zm.exe.unpacked.exe` として置きます。

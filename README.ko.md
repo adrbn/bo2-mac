@@ -302,6 +302,11 @@ scripts/make_app.sh --from-source
 **게임 파일**
 
 - 정확한 Steam 빌드만 받아들이며, SHA-256으로 확인합니다.
+- Steam이 게임을 업데이트할 수 있지만, 이 포트가 변환하는 빌드는 계속 내려받을 수 있습니다. 게임 폴더의 빌드가 더
+  새로우면 앱이 알려 주고, **Download from Steam** 버튼이 터미널에서 `bash ~/.bo2-native/app-local/scripts/get_steam_build.sh`을(를) 실행합니다.
+  내 Steam 계정으로 그 빌드의 exe 세 개를 `~/.bo2-native/steam/download/`에 넣습니다. 필요하면 Homebrew로
+  `steamcmd`(Valve)를 설치하며, 처음 로그인할 때 비밀번호와 Steam Guard 코드를 묻습니다. 그다음 아래처럼 이 세 파일에서
+  래퍼를 제거하세요.
 - Steam 실행 파일은 Valve의 SteamStub 래퍼로 암호화되어 있고, **이 저장소는 그것을 제거하는 방법을 제공하지 않습니다**.
   복호화된 이미지 세 개는 구매한 사본으로 직접, 원하는 별도의 도구로 만드세요.
 - 그 파일들을 `~/.bo2-native/steam/`에 `t6sp.exe.unpacked.exe`, `t6mp.exe.unpacked.exe`, `t6zm.exe.unpacked.exe`로

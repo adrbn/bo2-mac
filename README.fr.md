@@ -306,6 +306,11 @@ Ce qui est déjà converti est conservé. Si cela échoue encore, ouvrez une iss
 **Vos fichiers de jeu**
 
 - Seul le build Steam exact est accepté, vérifié par SHA-256.
+- Steam peut mettre le jeu à jour : le build que ce portage traduit reste téléchargeable. Quand votre dossier de jeu a
+  un build plus récent, l'app le dit, et son bouton **Télécharger chez Steam** lance `bash ~/.bo2-native/app-local/scripts/get_steam_build.sh` dans le Terminal.
+  Avec votre compte Steam, il place les trois exe de ce build dans `~/.bo2-native/steam/download/`. Il installe
+  `steamcmd` (Valve) avec Homebrew si besoin, et la première connexion demande votre mot de passe et votre code Steam
+  Guard. Retirez ensuite l'enveloppe de ces trois fichiers comme ci-dessous.
 - Les exécutables Steam sont chiffrés par l'enveloppe SteamStub de Valve, et **ce dépôt ne fournit aucun moyen de la
   retirer**. Produisez vous-même les trois images déchiffrées à partir de la copie que vous avez achetée, avec un outil
   séparé de votre choix.
