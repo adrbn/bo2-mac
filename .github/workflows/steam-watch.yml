@@ -26,4 +26,4 @@ jobs:
           [ -z "$new" ] && { echo "no new build"; exit 0; }
           title="Steam update for Black Ops II:$ids"
           gh issue list --state all --search "in:title \"$title\"" --json title -q '.[].title' | grep -qxF "$title" && exit 0
-          gh issue create --title "$title" --body "Steam shipped a new build of Black Ops II (new manifests:$(echo $new | tr '\n' ' ')). The port stays pinned to the version it was built on, so nothing changes for players. This issue is a reminder to check whether the update is worth supporting."
+          gh issue create --title "$title" --body "Steam shipped a new build of Black Ops II (new manifests:$(echo $new | tr '\n' ' ')). The port stays pinned to the version it was built on, so nothing changes for players. This issue is a reminder to check whether the update is worth supporting. @adrbn"
