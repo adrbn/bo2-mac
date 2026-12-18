@@ -42,6 +42,7 @@ rm -f /tmp/bo2$T.cmd /tmp/bo2$T.key
 [ "$T" = sps ] && set -- BO2_MIP_CIBLES=0 "$@"   # P856 : sans ça, fumée fausse en campagne
 [ "$T" = sps ] && set -- BO2_MOUSE_MAP=1 "$@"    # issue #6: menu pointer on the macOS pointer (settings tabs); checked in the campaign only
 [ "$T" = sps ] || set -- BO2_SHADER_CREE=1 "$@"   # P1111 : shaders traduits au chargement ; pas en campagne, la cinématique de chargement tomberait à 1 img/s
+[ "$T" = mps ] && set -- BO2_SHADER_ASYNC=1 "$@"  # shaders and pipelines built in the background: a cold map in 27 s instead of 118 s, worst in-match freeze 1 s instead of 4 s
 env DYLD_LIBRARY_PATH="$PWD/boot_cache/hlslcc_build" \
     BO2_WINDOW=1 BO2_STALL_ABORT=0 BO2_MAX_IMPORTS=0 BO2_FORCE_FOCUS=1 BO2_MUTE="${BO2_MUTE:-0}" BO2_XAUDIO=1 BO2_KB_PHYSICAL=$KB \
     BO2_DEPTH_BIAS=1 BO2_DEPTH_DSV=1 BO2_SV_INLINE=1 BO2_NO_FORCE_MAP=1 BO2_MSGB=150 \

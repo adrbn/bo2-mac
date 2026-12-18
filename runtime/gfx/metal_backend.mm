@@ -307,6 +307,15 @@ static void msl_compile(const std::string* const* src, size_t n, __strong id<MTL
 // carte. Lot = h % kMslSeaux, trié : la partie suivante soumet les mêmes sources, que le cache Metal de macOS rend en
 // ~2 ms par lot, et un shader nouveau ne refroidit que son lot. BO2_MSL_WARM=0 : pas de préchauffe.
 static constexpr size_t kMslSeaux = 128;
+// BO2_SHADER_ASYNC=1 compiles in the background while the player is in the menus or in a match: on two cores, so the
+// game keeps its frame rate and the Mac does not heat up the way it does with all of them compiling.
+static constexpr size_t kAsyncCores = 2;
+static bool shader_async_on() { static const bool on = bo2_env_on("BO2_SHADER_ASYNC"); return on; }
+// body(0..n) on q, on as many cores as there are items, or on at most `cores` of them.
+static void apply_on(size_t n, size_t cores, dispatch_queue_t q, void (^body)(size_t)) {
+    const size_t w = cores ? std::min(cores, n) : n;
+    dispatch_apply(w, q, ^(size_t i) { for (size_t k = i; k < n; k += w) body(k); });
+}
 static std::mutex g_warm_mu;
 static std::unordered_map<uint64_t, id<MTLFunction>> g_warm;
 std::atomic<uint64_t> g_msl_from_warm{0};
@@ -336,7 +345,7 @@ static void msl_warm_start() {
         if (!total) return;
         std::atomic<size_t> ok{0};
         std::atomic<size_t>* pok = &ok;
-        dispatch_apply(kMslSeaux, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(size_t k) {
+        apply_on(kMslSeaux, shader_async_on() ? kAsyncCores : 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(size_t k) {
             const auto& sx = (*seaux)[k];
             if (sx.empty()) return;
             std::vector<const std::string*> src;
@@ -349,6 +358,59 @@ static void msl_warm_start() {
         });
         fprintf(stderr, "[MSL-WARM] %zu/%zu shaders des parties precedentes compiles en tache de fond, %.1f s\n",
                 ok.load(), total, CACurrentMediaTime() - t0);
+    });
+}
+
+// Compiles ps[0..n) in parallel batches (msl_compile, at most eight batches, at most 32 sources each; on at most `cores`
+// cores, 0 = all) and saves every source that compiled to msl_cache/<h>.msl, which the next launch warms up.
+static void msl_compile_lots(const std::string* const* ps, size_t n, __strong id<MTLFunction>* pg, std::string* pw,
+                             size_t cores) {
+    if (!n) return;
+    const size_t lot = std::min<size_t>((n + 7) / 8, 32);
+    apply_on((n + lot - 1) / lot, cores, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
+        const size_t b = k * lot, m = std::min(lot, n - b);
+        msl_compile(ps + b, m, pg + b, pw + b);
+        NSFileManager* fm = [NSFileManager defaultManager];
+        for (size_t j = b; j < b + m; j++) {
+            if (!pg[j]) continue;
+            NSString* f = msl_cache_path(*ps[j], "msl");
+            [fm createDirectoryAtPath:[f stringByDeletingLastPathComponent]
+          withIntermediateDirectories:YES attributes:nil error:nil];
+            [@(ps[j]->c_str()) writeToFile:f atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
+    });
+}
+
+// BO2_SHADER_ASYNC=1: the pump stops waiting for the Metal compiler. Shaders with neither a metallib nor a warmed
+// function are compiled one job at a time on a background queue while frames keep coming; a draw whose shader is not
+// ready is skipped (early-out), as it already was before its first compile. The pump installs the results at its next
+// pass. Off by default: without it the pump compiles in place, as before.
+struct ShaderDone { ShaderStage st; id<MTLFunction> fn; std::string why; };
+static std::mutex g_async_mu;
+static std::vector<ShaderDone> g_async_done;             // under g_async_mu
+static std::atomic<bool> g_async_busy{false};
+static std::vector<ShaderStage> g_async_wait;            // pump thread only
+static std::unordered_set<uint32_t> g_async_inflight;    // pump thread only: waiting or compiling
+static void shader_async_kick() {   // pump thread
+    if (g_async_wait.empty() || g_async_busy.exchange(true)) return;
+    auto job = std::make_shared<std::vector<ShaderStage>>(std::move(g_async_wait));
+    g_async_wait.clear();
+    static dispatch_queue_t q = dispatch_queue_create("bo2.shader.async", DISPATCH_QUEUE_SERIAL);
+    dispatch_async(q, ^{
+        const double t0 = CACurrentMediaTime();
+        const size_t n = job->size();
+        std::vector<const std::string*> src(n);
+        for (size_t i = 0; i < n; i++) src[i] = &(*job)[i].msl;
+        std::vector<id<MTLFunction>> got(n);
+        std::vector<std::string> why(n);
+        msl_compile_lots(src.data(), n, got.data(), why.data(), kAsyncCores);
+        {
+            std::lock_guard<std::mutex> lk(g_async_mu);
+            for (size_t i = 0; i < n; i++) g_async_done.push_back({ std::move((*job)[i]), got[i], std::move(why[i]) });
+        }
+        g_async_busy = false;
+        if (n >= 50)
+            fprintf(stderr, "[MSL-ASYNC] %zu shaders compiled off the render thread, %.1f s\n", n, CACurrentMediaTime() - t0);
     });
 }
 
@@ -1200,6 +1262,46 @@ uint64_t g_real_draws = 0, g_real_skipped = 0, g_pipe_built = 0, g_pipe_failed =
 // [PRESENT] pipes= pipe_ms= msl_ms= : ce que le fil de la pompe passe à construire pipelines et shaders par fenêtre
 // (saccades quand le testeur tourne la vue, P772). Fil de la pompe seulement ; remis à zéro par present_report.
 uint32_t g_win_pipes = 0; double g_win_pipe_ms = 0, g_win_msl_ms = 0;
+// BO2_SHADER_ASYNC=1 also builds render pipelines off the pump: a missing pipeline goes to Metal's own compiler threads
+// and its draws are skipped until it is ready, instead of the pump waiting for it (pipe_ms, up to 2 s on a new map).
+// The pump installs the finished ones at its next pass.
+struct PipeDone { uint64_t key; id<MTLRenderPipelineState> pipe; std::string why; uint32_t vs, ps; };
+static std::mutex g_pipe_async_mu;
+static std::vector<PipeDone> g_pipe_async_done;           // under g_pipe_async_mu
+static std::unordered_set<uint64_t> g_pipe_pending;       // pump thread only
+static void pipe_async_drain() {   // pump thread
+    std::vector<PipeDone> done;
+    { std::lock_guard<std::mutex> lk(g_pipe_async_mu); done.swap(g_pipe_async_done); }
+    for (const PipeDone& d : done) {
+        g_pipe_pending.erase(d.key);
+        g_pipe_cache[d.key] = d.pipe;
+        if (d.pipe) ++g_pipe_built;
+        else if (++g_pipe_failed <= 5)
+            fprintf(stderr, "[gfx] pipeline FAILED vs=%08x ps=%08x: %s\n", d.vs, d.ps, d.why.c_str());
+    }
+}
+// A new map's shaders are still compiling in the background when the map is first drawn, and a pipeline new in a match
+// takes a frame or two to build: their draws are skipped, and the very first launch showed a black sky and ground for
+// 7 s. So a frame that misses a draw is never shown: the screen keeps the last complete image (the loading screen while
+// a map loads, the previous frame in a match) while the game goes on. The longer first load is the price of a full scene.
+// [PRESENT] tenues= frames held back, trous= frames shown with a draw missing (pump thread; reset by present_report).
+static uint32_t g_frame_pending = 0;                      // draws of this frame waiting for their shader or pipeline
+static uint32_t g_win_held = 0, g_win_holes = 0;
+static bool shader_hold() {   // pump thread, at present time
+    static constexpr double kHoldMax = 60.0;   // never hold the screen longer than this, whatever is still building
+    static double since = 0;
+    if (g_frame_pending == 0) { since = 0; return false; }
+    const double now = CACurrentMediaTime();
+    if (since == 0) since = now;
+    if (now - since < kHoldMax) return true;
+    static bool said = false;
+    if (!said) {
+        said = true;
+        fprintf(stderr, "[MSL-ASYNC] screen held %.0f s, still %zu shaders and %zu pipelines building: showing the frame\n",
+                kHoldMax, g_async_inflight.size(), g_pipe_pending.size());
+    }
+    return false;
+}
 // [PRESENT] cb_vides= : indices de CB que le shader DÉCLARE et que le dessin n'a pas remplis (cumul). Metal garde alors
 // le tampon du dessin précédent à cet indice ; D3D lirait le contenu du tampon lié (P772).
 uint64_t g_cb_vides = 0;
@@ -1392,7 +1494,7 @@ static const char* const g_skip_why_name[16] = {
     "early-out", "pipeline-build-failed-a", "pipeline-build-failed-b",
     "no-pipeline", "BO2_UI_PSSKIP", "unknown-1", "unknown-2", "cut-list",
     "BO2_SKIP_PS", "BO2_UI_DROPLAST", "topology-not-tri", "vertex-upload-failed",
-    "", "", "", ""
+    "", "", "pipeline-pending", ""
 };
 extern "C" void gfx_skip_report() {
     uint64_t tot = 0;
@@ -1769,6 +1871,7 @@ void encode_real_draw(id<MTLRenderCommandEncoder> enc2, RealDrawRec& r,
 
                 auto vsit = g_shader_rec.find(r.vs), psit = g_shader_rec.find(r.ps);
                 if (vsit == g_shader_rec.end() || psit == g_shader_rec.end()) {
+                    if (g_async_inflight.count(r.vs) || g_async_inflight.count(r.ps)) g_frame_pending++;
                     (g_real_skipped++, g_skip_why[0]++); return;
                 }
                 uint64_t key = ((uint64_t)r.vs << 32) ^ (uint64_t)r.ps ^
@@ -1777,6 +1880,7 @@ void encode_real_draw(id<MTLRenderCommandEncoder> enc2, RealDrawRec& r,
                                ((uint64_t)target_fmt * 0x9E3779B97F4A7C15ull) ^
                                (blend_key(r.blend) * 0xC2B2AE3D27D4EB4Full) ^
                                ((uint64_t)st_fmt * 0x94D049BB133111EBull);   // Invalid = 0: key unchanged
+                if (g_pipe_pending.count(key)) { (g_frame_pending++, g_real_skipped++, g_skip_why[14]++); return; }
                 id<MTLRenderPipelineState> pipe = nil;
                 auto pit = g_pipe_cache.find(key);
                 if (pit != g_pipe_cache.end()) pipe = pit->second;
@@ -1975,6 +2079,18 @@ void encode_real_draw(id<MTLRenderCommandEncoder> enc2, RealDrawRec& r,
                     pd.stencilAttachmentPixelFormat = st_fmt;   // Invalid (the descriptor's default) outside a stencil pass
                     NSError* pe = nil;
                     const double tp0 = CACurrentMediaTime();
+                    static const bool async = bo2_env_on("BO2_SHADER_ASYNC");
+                    if (async) {
+                        g_pipe_pending.insert(key);
+                        const uint32_t vs = r.vs, ps = r.ps;
+                        [g_device newRenderPipelineStateWithDescriptor:pd
+                                                     completionHandler:^(id<MTLRenderPipelineState> p, NSError* e) {
+                            std::lock_guard<std::mutex> lk(g_pipe_async_mu);
+                            g_pipe_async_done.push_back({ key, p, e ? [[e localizedDescription] UTF8String] : "?", vs, ps });
+                        }];
+                        g_win_pipes++; g_win_pipe_ms += (CACurrentMediaTime() - tp0) * 1000.0;
+                        (g_frame_pending++, g_real_skipped++, g_skip_why[14]++); return;
+                    }
                     pipe = [g_device newRenderPipelineStateWithDescriptor:pd error:&pe];
                     g_win_pipes++; g_win_pipe_ms += (CACurrentMediaTime() - tp0) * 1000.0;
                     g_pipe_cache[key] = pipe;
@@ -4118,15 +4234,15 @@ static void present_report() {
                     "iv_med=%.1fms iv_p95=%.1fms iv_n=%zu svsTime=%u dessins=%zu "
                     "metal=%lluMo empreinte=%lluMo cumul_neufs=%llu cumul_affiches=%llu "
                     "texreg=%zu tex_rendues=%llu tex_attente=%zu tex_tard=%llu iv_max=%.1fms pipes=%u pipe_ms=%.1f "
-                    "msl_ms=%.1f cb_vides=%llu cpu_c=%.1f ventilo=%.0f visible=%d actif=%d\n",
+                    "msl_ms=%.1f tenues=%u trous=%u cb_vides=%llu cpu_c=%.1f ventilo=%.0f visible=%d actif=%d\n",
             now, (double)tv.tv_sec + (double)tv.tv_usec / 1e6, fen, so, sn, af, an, na,
             (double)sn / fen, (double)af / fen, med, p95, niv,
             win32_mem_read32(0x02c6f294u), g_hud_n, metal_mo, empreinte_mo,
             (unsigned long long)g_pst_cumul_neufs, (unsigned long long)g_pst_cumul_affiches,
             g_texreg.size(), (unsigned long long)g_texrel_rendues, attente,
             (unsigned long long)g_texrel_tard, ivmax, g_win_pipes, g_win_pipe_ms, g_win_msl_ms,
-            (unsigned long long)g_cb_vides, g_smc_cpu_c, g_smc_ventilo, g_fen_visible.load(), g_app_active.load());
-    g_win_pipes = 0; g_win_pipe_ms = g_win_msl_ms = 0;
+            g_win_held, g_win_holes, (unsigned long long)g_cb_vides, g_smc_cpu_c, g_smc_ventilo, g_fen_visible.load(), g_app_active.load());
+    g_win_pipes = 0; g_win_pipe_ms = g_win_msl_ms = 0; g_win_held = g_win_holes = 0;
     {   // Z-NATIF-20 : pochoir et ciseau de la fenetre. Les fenetres 1, 2, 4, 8… sortent meme a zero.
         static uint64_t nfen = 0;
         ++nfen;
@@ -4407,6 +4523,7 @@ extern "C" bool gfx_pump_once() {
 
         g_frames.fetch_add(1);
         g_present_fresh = false;      // [PRESENT] : pose a vrai plus bas seulement si l'image est neuve
+        g_frame_pending = 0;
 
         // 🪤 THIS PASS USED TO CLEAR, AND IT IS ENCODED *AFTER* THE ENGINE'S OWN
         // PASSES — so every frame the engine drew to the drawable was wiped by us,
@@ -4949,31 +5066,39 @@ extern "C" bool gfx_pump_once() {
                 if ((pf[i] = [l newFunctionWithName:@"xlatMtlMain"])) { g_msl_from_cache++; return; }
                 if ((pf[i] = msl_warm_get(msl_fnv64(tk[i].msl)))) g_msl_from_warm++;
             });
-            std::vector<size_t> at;
-            std::vector<const std::string*> src;
-            for (size_t i = 0; i < take.size(); i++)
-                if (!fns[i] && !g_shader_fn.count(take[i].obj)) { at.push_back(i); src.push_back(&take[i].msl); }
-            if (!src.empty()) {
-                const size_t lot = std::min<size_t>((src.size() + 7) / 8, 32);
+            static const bool async = bo2_env_on("BO2_SHADER_ASYNC");
+            if (async) {   // what needs the compiler goes to the background job; what it finished comes back here
+                std::vector<ShaderStage> keep;
+                std::vector<id<MTLFunction>> kfn;
+                for (size_t i = 0; i < take.size(); i++) {
+                    if (!fns[i] && !g_shader_fn.count(take[i].obj)) {
+                        if (g_async_inflight.insert(take[i].obj).second) g_async_wait.push_back(std::move(take[i]));
+                        continue;
+                    }
+                    keep.push_back(std::move(take[i]));
+                    kfn.push_back(fns[i]);
+                }
+                std::vector<std::string> kwhy(keep.size());
+                {   std::lock_guard<std::mutex> lk(g_async_mu);
+                    for (auto& d : g_async_done) {
+                        g_async_inflight.erase(d.st.obj);
+                        keep.push_back(std::move(d.st));
+                        kfn.push_back(d.fn);
+                        kwhy.push_back(std::move(d.why));
+                    }
+                    g_async_done.clear(); }
+                take.swap(keep); fns.swap(kfn); why.swap(kwhy);
+                shader_async_kick();
+                pipe_async_drain();
+            } else {
+                std::vector<size_t> at;
+                std::vector<const std::string*> src;
+                for (size_t i = 0; i < take.size(); i++)
+                    if (!fns[i] && !g_shader_fn.count(take[i].obj)) { at.push_back(i); src.push_back(&take[i].msl); }
                 std::vector<id<MTLFunction>> got(src.size());
                 std::vector<std::string> gwhy(src.size());
-                const std::string* const* ps = src.data();
-                __strong id<MTLFunction>* pg = got.data();
-                std::string* pw = gwhy.data();
-                const size_t n = src.size();
-                dispatch_apply((n + lot - 1) / lot, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
-                    const size_t b = k * lot, m = std::min(lot, n - b);
-                    msl_compile(ps + b, m, pg + b, pw + b);
-                    NSFileManager* fm = [NSFileManager defaultManager];
-                    for (size_t j = b; j < b + m; j++) {
-                        if (!pg[j]) continue;
-                        NSString* f = msl_cache_path(*ps[j], "msl");
-                        [fm createDirectoryAtPath:[f stringByDeletingLastPathComponent]
-                      withIntermediateDirectories:YES attributes:nil error:nil];
-                        [@(ps[j]->c_str()) writeToFile:f atomically:YES encoding:NSUTF8StringEncoding error:nil];
-                    }
-                });
-                for (size_t j = 0; j < n; j++) { fns[at[j]] = got[j]; why[at[j]] = gwhy[j]; }
+                msl_compile_lots(src.data(), src.size(), got.data(), gwhy.data(), 0);
+                for (size_t j = 0; j < src.size(); j++) { fns[at[j]] = got[j]; why[at[j]] = gwhy[j]; }
             }
             g_win_msl_ms += (CACurrentMediaTime() - tm0) * 1000.0;
             for (size_t i = 0; i < take.size(); i++) {
@@ -5021,10 +5146,15 @@ extern "C" bool gfx_pump_once() {
             // them away — which is why the texture mapping looked like it had no
             // effect when it was measured.
             auto apply = [](const std::vector<std::pair<uint32_t,std::string>>& src,
-                            std::unordered_map<uint32_t,uint32_t> ShaderRec::* field) {
+                            std::unordered_map<uint32_t,uint32_t> ShaderRec::* field,
+                            std::vector<std::pair<uint32_t,std::string>>& pending) {
+                std::vector<std::pair<uint32_t,std::string>> later;   // shader still compiling (BO2_SHADER_ASYNC)
                 for (const auto& kv : src) {
                     auto rit = g_shader_rec.find(kv.first);
-                    if (rit == g_shader_rec.end()) continue;   // shader never compiled
+                    if (rit == g_shader_rec.end()) {   // shader never compiled, or not yet: then the next pass retries
+                        if (g_async_inflight.count(kv.first)) later.push_back(kv);
+                        continue;
+                    }
                     rit->second.plat = false;                  // C49 : tables aplaties perimees
                     auto& m = rit->second.*field;
                     size_t i = 0;
@@ -5038,11 +5168,14 @@ extern "C" bool gfx_pump_once() {
                         i = cm + 1;
                     }
                 }
+                if (later.empty()) return;
+                std::lock_guard<std::mutex> lk(g_shader_mu);
+                pending.insert(pending.begin(), later.begin(), later.end());
             };
-            apply(tslots,  &ShaderRec::texslot);
-            apply(cbslots, &ShaderRec::cbslot);
-            apply(tdims,   &ShaderRec::texdim);
-            apply(smpslots, &ShaderRec::smpslot);   // P805
+            apply(tslots,  &ShaderRec::texslot, g_texslot_pending);
+            apply(cbslots, &ShaderRec::cbslot, g_cbslot_pending);
+            apply(tdims,   &ShaderRec::texdim, g_texdim_pending);
+            apply(smpslots, &ShaderRec::smpslot, g_smpslot_pending);   // P805
         }
         std::vector<id<MTLTexture>> zero_me;
         {   // Promote render targets and RTV bindings (main thread only).
@@ -6630,9 +6763,14 @@ extern "C" bool gfx_pump_once() {
                 usleep(50000);   // 20 Hz while nothing new is being produced
             if (last_change == 0.0) last_change = now_t;
         }
-        present_track(drawable, g_present_fresh);
+        const bool held = shader_hold();   // not presented: the layer keeps showing the last complete frame
+        if (held) g_win_held++;
+        else {
+            if (g_frame_pending) g_win_holes++;
+            present_track(drawable, g_present_fresh);
+        }
         if (g_ring_n) g_ring[g_ring_cur].cb = cb;   // P785 : ce CB lit le jeu courant
-        [cb presentDrawable:drawable];
+        if (!held) [cb presentDrawable:drawable];
         // Nothing read a command buffer's error: a pass Metal rejects would only show as a missing image.
         [cb addCompletedHandler:^(id<MTLCommandBuffer> b) {
             if (b.status == MTLCommandBufferStatusError && ++g_cb_erreurs <= 8)
