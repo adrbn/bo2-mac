@@ -157,6 +157,16 @@ bool is_block_compressed(MTLPixelFormat f) {
            f == MTLPixelFormatBC5_RGUnorm;
 }
 
+// Can Metal build a mip chain for this format with generateMipmapsForTexture? The format must be colour-renderable AND
+// filterable. A8Unorm (DXGI 65: the fonts' glyph atlases, and the video planes) is filterable but NOT renderable: the
+// blit then writes levels 1.. that are not a box filter of level 0 (measured on an iPhone: atlas L0 mean 86.8, L1 103.7,
+// L2 108.2), and small text samples those levels, so it comes out garbled. Such a texture keeps one level, as the game
+// declared it (MipLevels 1). BO2_A8MIPS=1 brings the pyramid back for an A/B.
+static bool bo2_pf_genmips_ok(MTLPixelFormat f) {
+    static const bool a8 = [] { const char* e = bo2_getenv("BO2_A8MIPS"); return e && e[0] && e[0] != '0'; }();
+    return !is_block_compressed(f) && (a8 || f != MTLPixelFormatA8Unorm);
+}
+
 // Fullscreen textured quad. Aspect-fit via a scale pushed from the CPU, so a
 // portrait atlas (2048x3072) is shown undistorted rather than stretched.
 const char* kShaderSrc = R"(
@@ -4607,7 +4617,7 @@ extern "C" bool gfx_pump_once() {
                     td = [MTLTextureDescriptor
                         textureCubeDescriptorWithPixelFormat:pf
                                                         size:ts.w
-                                                   mipmapped:!is_block_compressed(pf)];
+                                                   mipmapped:bo2_pf_genmips_ok(pf)];
                 } else if (ts.mips > 1 && ts.faces == 1 &&
                            ts.mip_off.size() == ts.mips) {
                     // We have the guest's own chain — build a real mipmapped
@@ -4620,7 +4630,7 @@ extern "C" bool gfx_pump_once() {
                                                     height:ts.h
                                                  mipmapped:YES];
                     td.mipmapLevelCount = ts.mips;
-                } else if (!is_block_compressed(pf) && ts.faces == 1 && ts.depth <= 1 &&
+                } else if (bo2_pf_genmips_ok(pf) && ts.faces == 1 && ts.depth <= 1 &&
                            ts.w >= 8 && ts.h >= 8 && bo2_genmips_on()) {
                     // 🎯 NO TEXTURE IN THIS GAME ARRIVES WITH A MIP CHAIN, so
                     // build one. Measured on afghanistan: every one of ~2000
