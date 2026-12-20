@@ -216,6 +216,27 @@ struct TexStage { std::vector<uint8_t> bytes; uint32_t w, h, fmt, pitch;
                   std::vector<uint32_t> mip_off, mip_pitch; };
 std::mutex                                        g_texreg_mu;
 std::vector<std::pair<uint32_t, TexStage>>        g_texreg_pending;
+// HS_POOL (0x400 in BO2_HS_OFF, fixed at startup): staging buffers of the per-frame dynamic textures (the 2 MB lighting volume,
+// one upload per frame) are recycled instead of freed by the pump and malloc-ed (fresh, page-faulting) by the next gfx_register_texture*.
+// Guarded by g_texreg_mu like g_texreg_pending.
+std::vector<std::vector<uint8_t>>                 g_texbuf_pool;
+static bool hs_pool_on() {
+    static const bool on = [] { const char* e = bo2_getenv("BO2_HS_OFF"); return !(e && (strtoul(e, nullptr, 16) & 0x400u)); }();
+    return on;
+}
+static inline void hs_stage_take(std::vector<uint8_t>& v, uint32_t need) {   // caller holds g_texreg_mu
+    // Only big uploads draw from the pool (the same 256 KB the recycler keeps), and only a buffer that is not much larger than the
+    // upload, so a small texture cannot hold on to the buffer the 2 MB lighting volume needs later in the frame.
+    if (!hs_pool_on() || need < (256u << 10) || g_texbuf_pool.empty()) return;
+    size_t best = g_texbuf_pool.size();
+    for (size_t i = 0; i < g_texbuf_pool.size(); ++i) {
+        size_t cap = g_texbuf_pool[i].capacity();
+        if (cap >= need && cap <= 2 * (size_t)need && (best == g_texbuf_pool.size() || cap < g_texbuf_pool[best].capacity())) best = i;
+    }
+    if (best == g_texbuf_pool.size()) return;
+    v.swap(g_texbuf_pool[best]);
+    g_texbuf_pool.erase(g_texbuf_pool.begin() + (long)best);
+}
 std::unordered_map<uint32_t, id<MTLTexture>>      g_texreg;
 // Dimensions of every registered texture, so a diagnostic can say whether a draw
 // sampled a real image or a 1x1 solid — the difference between "the menu art is
@@ -1476,6 +1497,7 @@ extern "C" void gfx_register_texture(uint32_t obj, uint32_t w, uint32_t h, uint3
     std::lock_guard<std::mutex> lk(g_texreg_mu);
     if (g_texreg_pending.size() > 4096) return;          // never grow unbounded
     TexStage ts;
+    hs_stage_take(ts.bytes, bytes);
     ts.bytes.assign((const uint8_t*)data, (const uint8_t*)data + bytes);
     ts.w = w; ts.h = h; ts.fmt = fmt; ts.pitch = pitch;
     g_texreg_pending.emplace_back(obj, std::move(ts));
@@ -1504,6 +1526,7 @@ extern "C" void gfx_register_texture_mips(uint32_t obj, uint32_t w, uint32_t h,
     std::lock_guard<std::mutex> lk(g_texreg_mu);
     if (g_texreg_pending.size() > 4096) return;          // never grow unbounded
     TexStage ts;
+    hs_stage_take(ts.bytes, bytes);
     ts.bytes.assign((const uint8_t*)data, (const uint8_t*)data + bytes);
     ts.w = w; ts.h = h; ts.fmt = fmt; ts.pitch = pitches[0];
     ts.depth = 1; ts.faces = 1; ts.mips = mips;
@@ -1521,6 +1544,7 @@ extern "C" void gfx_register_cube_mips(uint32_t obj, uint32_t size, uint32_t fmt
     std::lock_guard<std::mutex> lk(g_texreg_mu);
     if (g_texreg_pending.size() > 4096) return;
     TexStage ts;
+    hs_stage_take(ts.bytes, bytes);
     ts.bytes.assign((const uint8_t*)data, (const uint8_t*)data + bytes);
     ts.w = size; ts.h = size; ts.fmt = fmt; ts.pitch = pitches[0];
     ts.depth = 1; ts.faces = 6; ts.mips = mips;
@@ -1545,6 +1569,7 @@ extern "C" void gfx_register_texture_vol(uint32_t obj, uint32_t w, uint32_t h,
     std::lock_guard<std::mutex> lk(g_texreg_mu);
     if (g_texreg_pending.size() > 4096) return;
     TexStage ts;
+    hs_stage_take(ts.bytes, bytes);
     ts.bytes.assign((const uint8_t*)data, (const uint8_t*)data + bytes);
     ts.w = w; ts.h = h; ts.fmt = fmt; ts.pitch = pitch;
     ts.depth = depth; ts.faces = faces; ts.slice_pitch = slice_pitch;
@@ -4518,6 +4543,11 @@ extern "C" bool gfx_pump_once() {
         {
             std::vector<std::pair<uint32_t, TexStage>> take;
             { std::lock_guard<std::mutex> lk(g_texreg_mu); take.swap(g_texreg_pending); }
+            struct HsRecycle { std::vector<std::pair<uint32_t, TexStage>>& t; ~HsRecycle() {   // keep the big staging buffers for the next frame
+                if (!hs_pool_on()) return;
+                std::lock_guard<std::mutex> lk(g_texreg_mu);
+                for (auto& kv : t) if (kv.second.bytes.capacity() >= (256u << 10) && kv.second.bytes.capacity() <= (4u << 20) && g_texbuf_pool.size() < 4) g_texbuf_pool.push_back(std::move(kv.second.bytes));
+            } } hs_recycle{take};
             for (auto& kv : take) {
                 // A 3D/cube volume is REWRITTEN every frame (the lighting volume
                 // is copied in per frame), so "already registered" must not mean
