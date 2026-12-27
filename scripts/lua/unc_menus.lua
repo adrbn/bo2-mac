@@ -180,17 +180,20 @@ LUI.createMenu[BROWSER] = function(controller)
     end
     list:processEvent({name = "gain_focus", controller = controller})
   end
-  local ticks = 0
+  local ticks, pinged = 0, false
   menu:registerEventHandler("bo2unc_poll", function(self, event)
     safely(function()
       ticks = ticks + 1
       request(controller, "state")
-      if ticks == 4 and state.snap.list == DONE then request(controller, "ping") end   -- once the list is in
+      if not pinged and state.snap.list == DONE then pinged = true; request(controller, "ping") end   -- once a list
+      if state.snap.list == WAITING then pinged = false end
       if ticks % 80 == 0 then request(controller, "list_" .. MODE); request(controller, "count") end   -- 20 s
       status:setText(statusText())
       local s = state.snap
       local key = tostring(s.list) .. ":" .. #(s.rows or {})
-      for _, r in ipairs(s.rows or {}) do key = key .. ":" .. tostring(r[2]) end
+      local answered = 0                                    -- rebuilt as pings arrive, not at every poll
+      for _, r in ipairs(s.rows or {}) do if (r[2] or -1) >= 0 then answered = answered + 1 end end
+      key = key .. ":" .. answered
       if s.list ~= WAITING and key ~= shown then shown = key; build() end
       local jt = state.notice or joinText()
       joining:setText(jt)
@@ -255,6 +258,7 @@ local function addHostSwitch(pane)
   local list = pane.body and pane.body.buttonList
   if not list then return end
   local isHost = CoD.PrivateGameLobby.IsHost(pane, pane.panelManager.m_ownerController)
+  if not isHost and not state.viaUnc then return end          -- a LAN guest's lobby stays as lan_menus.lua made it
   local zombies = CoD.isZombie == true
   local function valueText()
     if not state.hosting then return "OFF" end
@@ -268,9 +272,8 @@ local function addHostSwitch(pane)
   })
   button:addElement(value)
   if not isHost then
-    value:setText(state.viaUnc and "JOINED" or "")
-    button.hintText = state.viaUnc and "You joined this lobby through Unbound Network Crossplay." or
-                      "Only the host can list this lobby on UNC."
+    value:setText("JOINED")
+    button.hintText = "You joined this lobby through Unbound Network Crossplay."
     return
   end
   button.hintText = "List this lobby on Unbound Network Crossplay: players on every platform can find and join it."
