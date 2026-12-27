@@ -6780,7 +6780,8 @@ extern "C" bool gfx_pump_once() {
         [cb commit];
         hud_tick();
         present_report();
-        if (shot_now && g_shot_buf) {
+        if (shot_now && held) g_shot_req.fetch_add(1);   // a held frame never reaches the screen: shoot the next shown one
+        if (shot_now && g_shot_buf && !held) {
             [cb waitUntilCompleted];
             char path[512];
             snprintf(path, sizeof path, "%s_%03u.png",
