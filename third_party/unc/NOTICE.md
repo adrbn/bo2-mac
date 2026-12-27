@@ -7,11 +7,12 @@ code of Unbound Network Crossplay (UNC), maintained by tonytrawl (ToeKnee). They
 - **Upstream commit**: `f4b575a7c1c866c449cd4f57aa875c07f09f9b03` (22 December 2026).
 - **Taken**: `LICENSE`, `THIRD_PARTY.md`, and
   `client/Game/Client/Executable/modules/lui_pc/server_browser/pc_index_browser.lua` as `lua/pc_index_browser.lua`.
-- **Modifications**: none. bo2-mac runs the file unchanged. The native functions it calls (`CoD.T6Index`) and the
-  console commands it sends are supplied by bo2-mac's own code (`scripts/lua/unc_t6index.lua`,
-  `runtime/win32/unc_directory.cpp`), not by UNC's engine files.
+- **Modifications**: none.
+- **Use**: kept for reference; bo2-mac does not load it. It is UNC's whole online front end for its own engine
+  (T6-Rebuild) and calls native functions the recompiled retail game does not have. bo2-mac's UNC ONLINE browser
+  (`scripts/lua/unc_menus.lua`) and directory client (`runtime/win32/unc_directory.cpp`) are bo2-mac's own code.
 - **Not taken**: `pc_server_list.lua` (the list widget, extracted from a Wii U `browser.lua` whose authorship this
-  project could not establish). Without it the browser uses its own simple list screen.
+  project could not establish).
 
 ## Permission
 

@@ -326,6 +326,7 @@ void Directory::punch(uint32_t ip, uint16_t port, uint64_t now) {
     if (punches_.size() >= kMaxPunches) punches_.erase(punches_.begin());
     std::random_device rd;
     punches_.push_back({ip, port, (uint32_t)rd(), now, 0, 0});
+    if (on_peer) on_peer(ip);
 }
 
 // ---- packets ----
@@ -428,6 +429,7 @@ void Directory::take_text(uint32_t ip, uint16_t port, const std::string& text, u
         const int p = atoi(t[3].c_str());
         if (!jip || p <= 0 || p > 65535) { fail(join_, "the directory sent a bad address"); return; }
         join_.result = {jip, (uint16_t)p, t[4] != "match", t[5] == "relay"};
+        if (on_peer) on_peer(jip);
         join_.state = DONE;
     } else if (w == "count" && n >= 3) {
         count_.online = atoi(t[1].c_str());

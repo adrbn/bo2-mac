@@ -51,6 +51,9 @@ class Directory {
 public:
     using Send = std::function<void(uint32_t ip, uint16_t port, const void* data, size_t len)>;
     explicit Directory(Send send) : send_(std::move(send)) {}
+    // Called (under the directory's lock) with each peer the directory introduces: a joining player this host is
+    // told to punch, or the host a join leads to. The runtime lets game traffic through to those addresses only.
+    std::function<void(uint32_t ip)> on_peer;
 
     // The directory's address; ip 0 turns everything off.
     void set_server(uint32_t ip, uint16_t port);
