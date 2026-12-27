@@ -1524,6 +1524,13 @@ def main():
         print(f"  linked_bc exists: {os.path.exists(linked_bc)}, stub_bc exists: {os.path.exists(stub_bc)}")
         return
     print(f"  Added {len(undefined)} tracing stubs")
+    if os.environ.get("BOOT_FOLD_NEXT") and split and len(batch_bcs) > 1:
+        # scripts/build_steam.sh: the fold rebuilds lifted.o from these slices and the link step relinks boot, so the
+        # -O0 object and the first boot (~3 min a mode) would be thrown away. The fold reads its entries from the slices.
+        with open(os.path.join(workdir, "bc_files.txt"), "w") as f:
+            f.write("".join(b + "\n" for b in bc_files))
+        print(f"BOOT_FOLD_NEXT: {len(batch_bcs)} slices and stubs.bc ready for the fold")
+        return
     if os.environ.get("BOOT_STOP_AT_BC"):
         # Arret apres linked.bc (outil de developpement). Le clang -O0 (plusieurs Go) et le lien
         # d'ici ne servent pas ; seul main.cpp (ecrit par _finish_build) sert.
