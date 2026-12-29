@@ -12,6 +12,7 @@
 
 #include "win32_shim.h"
 #include "bo2_getenv.h"
+#include "unc_directory.h"
 
 extern "C" bool win32_run_lifted(State* s, uint32_t va);
 extern "C" void bo2_cmd_queue(const char* cmd);
@@ -19,6 +20,7 @@ extern "C" uint32_t win32_guest_alloc(uint32_t size, uint32_t align);
 
 #include <CommonCrypto/CommonCryptor.h>
 #include <arpa/inet.h>
+#include <netdb.h>
 #include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -29,6 +31,8 @@ extern "C" uint32_t win32_guest_alloc(uint32_t size, uint32_t align);
 #include <sys/stat.h>
 #include <zlib.h>
 
+#include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <chrono>
@@ -40,6 +44,7 @@ extern "C" uint32_t win32_guest_alloc(uint32_t size, uint32_t align);
 #include <mutex>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 extern "C" uint32_t win32_shim_alloc(uint32_t size, uint32_t align);
@@ -111,6 +116,42 @@ bool lan_private(uint32_t ip) {                              // host byte order
            (ip & 0xFFC00000u) == 0x64400000u;               // 100.64.0.0/10: Tailscale and other private overlays
 }
 uint32_t lan_overlay_ip();
+
+// ---- UNC: online play through Unbound Network Crossplay (unc_directory.cpp) ----
+// BO2_UNC_INDEX=host[:port] names the directory, with BO2_LAN on; unset, UNC is off. UNC rides the BO2_LAN sockets:
+// the game's own bound socket (net_port) carries the directory's datagrams and the game's. A public address is
+// reached only when it is the directory or a peer the directory introduced (a player told to join, a host joined).
+const std::string g_unc_index = [] { const char* e = bo2_getenv("BO2_UNC_INDEX"); return std::string(e ? e : ""); }();
+const bool g_unc = g_lan && !g_unc_index.empty();
+constexpr uint16_t UNC_GAME_PORT = 4976;                     // net_port, the socket UNC sees
+std::atomic<int> g_unc_fd{-1};                               // that socket's real fd, for the directory's datagrams
+std::mutex g_unc_peers_mu;
+std::set<uint32_t> g_unc_peers;                              // network order
+uint64_t unc_now() {
+    return (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+unc::Directory& unc_dir() {
+    static unc::Directory* d = [] {
+        auto* x = new unc::Directory([](uint32_t ip, uint16_t port, const void* p, size_t n) {
+            const int fd = g_unc_fd.load();
+            if (fd < 0) return;
+            sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = ip; a.sin_port = htons(port);
+            ::sendto(fd, p, n, 0, (sockaddr*)&a, sizeof a);
+        });
+        x->on_peer = [](uint32_t ip) { std::lock_guard<std::mutex> l(g_unc_peers_mu); g_unc_peers.insert(ip); };
+        return x;
+    }();
+    return *d;
+}
+bool unc_allowed(uint32_t ip) {                              // host byte order
+    if (!g_unc) return false;
+    const uint32_t be = htonl(ip);
+    if (be && be == unc_dir().server_ip()) return true;
+    std::lock_guard<std::mutex> l(g_unc_peers_mu);
+    return g_unc_peers.count(be) != 0;
+}
+bool lan_reachable(uint32_t ip) { return lan_private(ip) || unc_allowed(ip); }   // host byte order
 // This Mac's address on the local network (host byte order): the first private IPv4 of an interface that is up,
 // 127.0.0.1 when there is none. With BO2_LAN it goes into this copy's XNADDR (see stun below).
 uint32_t g_lan_mask = 0xFFFFFF00u;                           // netmask of lan_self_ip's network
@@ -184,21 +225,26 @@ constexpr uint32_t SHIM_OUT_HDR = 8;
 // connect userinfo (t6mp 0x6e41c7) instead of asking Demonware; an empty value drops the player
 // ("failed to get their xnaddr"). The client never writes that key, so the relay adds one to the
 // out-of-band connect: 37 bytes as hex, like the engine's own encoding (0x6d28b0).
-void lan_add_xnaddr(std::vector<uint8_t>& p, uint16_t port) {
+bool lan_insert_xnaddr(std::vector<uint8_t>& p, uint16_t port, uint32_t id) {
     static const char kConnect[] = "\xff\xff\xff\xff" "connect \"";
     const size_t at = 3, n = sizeof kConnect - 1;              // after [game port 2][net id 1]
-    if (p.size() < at + n + 1 || memcmp(p.data() + at, kConnect, n) != 0) return;
-    g_lan_joined = true;                                       // see bo2_dvar_bool
+    if (p.size() < at + n + 1 || memcmp(p.data() + at, kConnect, n) != 0) return false;
     size_t q = p.size();
     while (q > at + n && p[q - 1] != '"') q--;                  // closing quote of the userinfo
-    if (q <= at + n) return;
+    if (q <= at + n) return true;
+    static const char kKey[] = "\\xnaddr\\";
+    if (std::search(p.begin() + (long)(at + n), p.begin() + (long)q, kKey, kKey + sizeof kKey - 1) !=
+        p.begin() + (long)q) return true;                      // the player sent its own
     uint8_t raw[37] = {};
-    const uint32_t pid = (uint32_t)getpid();
     raw[0] = 1; raw[1] = (uint8_t)(port >> 8); raw[2] = (uint8_t)port;
-    memcpy(raw + 3, &pid, 4);
-    std::string kv = "\\xnaddr\\";
+    memcpy(raw + 3, &id, 4);
+    std::string kv = kKey;
     for (uint8_t b : raw) { char h[3]; snprintf(h, sizeof h, "%02x", b); kv += h; }
     p.insert(p.begin() + (long)(q - 1), kv.begin(), kv.end());
+    return true;
+}
+void lan_add_xnaddr(std::vector<uint8_t>& p, uint16_t port) {
+    if (lan_insert_xnaddr(p, port, (uint32_t)getpid())) g_lan_joined = true;   // see bo2_dvar_bool
 }
 
 std::string name_of(uint32_t ip) {
@@ -242,7 +288,13 @@ void impl_wsock_ordinal_23(State& st) {
 void impl_wsock_ordinal_3(State& st) {
     std::lock_guard<std::mutex> l(g_mu);
     uint32_t s = win32_arg(st, 0);
-    { auto it = g_socks.find(s); if (it != g_socks.end() && it->second.fd >= 0) ::close(it->second.fd); }
+    {
+        auto it = g_socks.find(s);
+        if (it != g_socks.end() && it->second.fd >= 0) {
+            if (g_unc_fd == it->second.fd) g_unc_fd = -1;
+            ::close(it->second.fd);
+        }
+    }
     st.gpr.rax.dword = g_socks.erase(s) ? 0 : fail(WSAENOTSOCK_);
     if (g_trace) fprintf(stderr, "[DWP] closesocket %u\n", s);
     win32_stdcall_ret(st, 1);
@@ -258,7 +310,10 @@ static void lan_bind_real(uint32_t s, Sock& k) {
         fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
         sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_ANY);
         a.sin_port = htons(k.bound ? (uint16_t)(k.bound + g_lan_off) : 0);
-        if (::bind(fd, (sockaddr*)&a, sizeof a) == 0) k.fd = fd;
+        if (::bind(fd, (sockaddr*)&a, sizeof a) == 0) {
+            k.fd = fd;
+            if (k.bound == UNC_GAME_PORT) g_unc_fd = fd;
+        }
         else { fprintf(stderr, "[LAN] bind %u port %u: %s\n", s, k.bound + g_lan_off, strerror(errno)); ::close(fd); }
     }
     fprintf(stderr, "[LAN] bind s=%u port=%u -> real port %u fd=%d\n", s, k.bound, k.bound ? k.bound + g_lan_off : 0, k.fd);
@@ -272,7 +327,10 @@ static void lan_set_open(bool on) {
     for (auto& [s, k] : g_socks) {
         if (!k.lan) continue;
         if (on && k.fd < 0) lan_bind_real(s, k);
-        if (!on && k.fd >= 0) { ::close(k.fd); k.fd = -1; k.dgrams.clear(); }
+        if (!on && k.fd >= 0) {
+            if (g_unc_fd == k.fd) g_unc_fd = -1;
+            ::close(k.fd); k.fd = -1; k.dgrams.clear();
+        }
     }
     fprintf(stderr, "[LAN] network %s\n", on ? "open" : "closed");
 }
@@ -402,7 +460,7 @@ void impl_wsock_ordinal_20(State& st) {
             const uint32_t dip = (uint32_t)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3];
             const uint16_t dport = (uint16_t)(d[4] | d[5] << 8);
             ssize_t r = -2;                                  // -2: refused, not a private address
-            if (lan_private(dip)) {
+            if (lan_reachable(dip)) {
                 std::vector<uint8_t> p(d.begin() + SHIM_OUT_HDR, d.end());
                 lan_add_xnaddr(p, it->second.bound);
                 sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(dip); a.sin_port = htons(dport);
@@ -415,7 +473,7 @@ void impl_wsock_ordinal_20(State& st) {
                 fprintf(stderr, "[LAN] relay out s=%u -> %u.%u.%u.%u:%u n=%u -> %zd %s\n", s, dip >> 24, dip >> 16 & 255,
                         dip >> 8 & 255, dip & 255, dport, len - SHIM_OUT_HDR, r, h.c_str());
             }
-        } else if (it != g_socks.end() && it->second.fd >= 0 && lan_private(ip)) {
+        } else if (it != g_socks.end() && it->second.fd >= 0 && lan_reachable(ip)) {
             std::vector<uint8_t> d(len);
             get_bytes(buf, d.data(), len);
             sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(ip); a.sin_port = htons(sa_port(to));
@@ -446,16 +504,29 @@ void impl_wsock_ordinal_17(State& st) {
              fromlen = win32_arg(st, 5);
     auto it = g_socks.find(s);
     if (g_lan && it != g_socks.end() && it->second.dgrams.empty() && it->second.fd >= 0) {
-        uint8_t d[65536]; sockaddr_in a{}; socklen_t al = sizeof a;
-        const ssize_t r = ::recvfrom(it->second.fd, d, sizeof d, 0, (sockaddr*)&a, &al);
-        const uint32_t sip = ntohl(a.sin_addr.s_addr);
-        const uint16_t sport = ntohs(a.sin_port);
-        if (r >= 0 && lan_private(sip)) {
+        uint8_t d[65536]; sockaddr_in a{}; socklen_t al;
+        ssize_t r; uint32_t sip; uint16_t sport; bool unc_taken;
+        // UNC: the directory's datagrams and NAT punches never reach the game; a peer an admin blocked neither.
+        // A datagram UNC takes does not end the game's read: the next one is read now, up to 64 in one call.
+        for (int tries = 0;; tries++) {
+            al = sizeof a;
+            r = ::recvfrom(it->second.fd, d, sizeof d, 0, (sockaddr*)&a, &al);
+            sip = ntohl(a.sin_addr.s_addr);
+            sport = ntohs(a.sin_port);
+            unc_taken = r >= 0 && g_unc && it->second.fd == g_unc_fd &&
+                        (unc_dir().take_packet(a.sin_addr.s_addr, sport, d, (size_t)r, unc_now()) ||
+                         unc_dir().blocked(a.sin_addr.s_addr, sport, unc_now()));
+            if (!unc_taken || tries >= 63) break;
+        }
+        if (r >= 0 && !unc_taken && lan_reachable(sip)) {
             std::vector<uint8_t> v;
             if (it->second.bound != DW_PORT) {               // a game socket: framed as the relay would
                 v = {(uint8_t)(sip >> 24), (uint8_t)(sip >> 16), (uint8_t)(sip >> 8), (uint8_t)sip,
                      (uint8_t)sport, (uint8_t)(sport >> 8), 0, 0};
-                v.insert(v.end(), d, d + r);
+                std::vector<uint8_t> m(d, d + r);
+                // A UNC player's connect carries no xnaddr; the host in relay mode drops it without one.
+                if (g_unc && !lan_private(sip)) lan_insert_xnaddr(m, sport, a.sin_addr.s_addr);
+                v.insert(v.end(), m.begin(), m.end());
                 if (r >= 2) { v[8] = (uint8_t)sport; v[9] = (uint8_t)(sport >> 8); }
                 it->second.dgrams.push_back({v, {SHIM_IP, SHIM_PORT}});
             } else {
@@ -1984,6 +2055,11 @@ constexpr uint32_t LUA_READ_DVAR = 0x24829a4u, LUA_READ_SUM = 0x3325d48u, LUA_RE
 constexpr uint32_t CBUF_ADD_TEXT = 0x6bbe40u;
 #endif
 constexpr uint32_t LAN_INVITE_SIZE = 61;
+#if defined(BO2_TARGET_MPS)
+#define BO2_UNC_MODE "mp"
+#else
+#define BO2_UNC_MODE "zm"
+#endif
 constexpr uint32_t PROBER_ADR = 0x1f30u, NETADR_SIZE = 20, NA_IP = 4;
 constexpr uint16_t LAN_GAME_PORT = 4976;                    // net_port default (0x1370 in NET_StringToAdr)
 constexpr uint8_t LAN_XNADDR_TAG[4] = {'L', 'A', 'N', '1'};
@@ -2098,7 +2174,7 @@ extern "C" void bo2_lan_join(State* s, const char* addr) {
     unsigned port = 4976;
     if (sscanf(addr, "%63[^:]:%u", host, &port) < 1) return;
     in_addr ia{};
-    if (!g_lan || inet_pton(AF_INET, host, &ia) != 1 || !lan_private(ntohl(ia.s_addr))) {
+    if (!g_lan || inet_pton(AF_INET, host, &ia) != 1 || !lan_reachable(ntohl(ia.s_addr))) {
         fprintf(stderr, "[LAN] lanjoin %s refused (BO2_LAN off or not a private address)\n", addr);
         return;
     }
@@ -2165,6 +2241,7 @@ bool lan_code_ip(const std::string& code, uint32_t& ip) {
 // A LuaFile asset {name, len, buffer} in guest memory. The frontend state refuses source text while its secure mode
 // is 2, so the mode is held at 0 until the next message pump (bo2_lan_tick), after execlua has compiled the file.
 // Served files are kept (the menus are served every few seconds): same name and text, same guest copy.
+void lua_allow_source(uint32_t hdr);
 uint32_t serve_lua(const std::string& name, const std::string& src) {
     static std::map<std::string, std::pair<std::string, uint32_t>> served;
     auto it = served.find(name);
@@ -2181,6 +2258,12 @@ uint32_t serve_lua(const std::string& name, const std::string& src) {
         win32_mem_write32(hdr + 8, buf);
         served[name] = {src, hdr};
     }
+    lua_allow_source(hdr);
+    return hdr;
+}
+
+// Lets execlua read source text once: marks the file unread and holds the secure mode at 0 until the next pump.
+void lua_allow_source(uint32_t hdr) {
     g_lua_unread.insert(hdr);
     const uint32_t L = win32_mem_read32(LUA_STATE);
     const uint32_t g = L ? win32_mem_read32(L + 8) : 0;
@@ -2189,6 +2272,26 @@ uint32_t serve_lua(const std::string& name, const std::string& src) {
         g_secure_old = 2;
         win32_mem_write32(g_secure_at, 0);
     }
+}
+
+// The UNC answers (state snapshots, request names carrying hex) change at every call: one reused guest buffer each,
+// so they cost no guest memory over time (serve_lua keeps every distinct text). execlua finds and reads a file in one
+// command, so a slot is never read after the next call overwrote it.
+uint32_t serve_lua_slot(const std::string& name, const std::string& src) {
+    static uint32_t hdr = 0, nm = 0, buf = 0, cap = 0;
+    constexpr uint32_t kNameCap = 1100;
+    if (!hdr && !((hdr = win32_guest_alloc(12, 4)) && (nm = win32_guest_alloc(kNameCap, 4)))) return 0;
+    if (src.size() + 1 > cap) {
+        cap = (uint32_t)std::max<size_t>(src.size() + 1, 16384) * 2;
+        if (!(buf = win32_guest_alloc(cap, 16))) { cap = 0; return 0; }
+    }
+    const size_t n = std::min<size_t>(name.size(), kNameCap - 1);
+    for (size_t i = 0; i <= n; i++) win32_mem_write8(nm + (uint32_t)i, i < n ? (uint8_t)name[i] : 0);
+    for (size_t i = 0; i <= src.size(); i++) win32_mem_write8(buf + (uint32_t)i, i < src.size() ? (uint8_t)src[i] : 0);
+    win32_mem_write32(hdr, nm);
+    win32_mem_write32(hdr + 4, (uint32_t)src.size());
+    win32_mem_write32(hdr + 8, buf);
+    lua_allow_source(hdr);
     return hdr;
 }
 
@@ -2222,6 +2325,168 @@ std::string lan_menus_source() {
 }
 }  // namespace
 
+// ---- UNC: the browser's requests and the state it reads ----
+// scripts/lua/unc_menus.lua (served as "bo2lanunc.lua", run with the LAN menus) is the UNC ONLINE server browser and
+// the host's UNC switch. It reads LUI.bo2unc.snap, which "bo2lanunc_state" refreshes, and sends its requests as file
+// names:
+//   bo2lanunc_list_<mode>   bo2lanunc_count   bo2lanunc_join_<id>[_<pin>]   bo2lanunc_cancel   bo2lanunc_open
+//   bo2lanunc_host_<hex info>   bo2lanunc_unhost   bo2lanunc_presence_<mode>_<state>   bo2lanunc_name_<hex>
+namespace {
+#include "unc_menus_lua.inc"   // tools/embed_lua.py scripts/lua/unc_menus.lua runtime/win32/unc_menus_lua.inc kUncMenusLua
+
+std::string g_unc_join_id;                                    // the join whose answer the tick turns into !lanjoin
+bool g_unc_join_pending = false;
+
+std::string lua_quote(const std::string& v) {
+    std::string q = "\"";
+    for (unsigned char c : v) {
+        if (c == '\\' || c == '"') { q += '\\'; q += (char)c; }
+        else if (c < 0x20 || c >= 0x7f) { char b[6]; snprintf(b, sizeof b, "\\%03u", c); q += b; }
+        else q += (char)c;
+    }
+    return q + "\"";
+}
+
+std::string unhex(const std::string& h) {
+    std::string t;
+    for (size_t i = 0; i + 1 < h.size(); i += 2) t += (char)strtol(h.substr(i, 2).c_str(), nullptr, 16);
+    return t;
+}
+
+std::string ip_text(uint32_t be) {
+    char b[INET_ADDRSTRLEN] = {};
+    in_addr a{}; a.s_addr = be;
+    inet_ntop(AF_INET, &a, b, sizeof b);
+    return b;
+}
+
+// This install's UNC player id, kept between launches (~/.bo2-native/unc_uid).
+std::string unc_uid() {
+    static const std::string uid = [] {
+        const char* home = getenv("HOME");
+        const std::string f = std::string(home ? home : "") + "/.bo2-native/unc_uid";
+        char b[40] = {};
+        if (FILE* fp = fopen(f.c_str(), "r")) { if (!fgets(b, sizeof b, fp)) b[0] = 0; fclose(fp); }
+        std::string u(b);
+        while (!u.empty() && (u.back() == '\n' || u.back() == '\r')) u.pop_back();
+        if (u.size() != 16 || u.find_first_not_of("0123456789abcdef") != std::string::npos) {
+            u = unc::make_uid();
+            if (FILE* fp = fopen(f.c_str(), "w")) { fprintf(fp, "%s\n", u.c_str()); fclose(fp); }
+        }
+        return u;
+    }();
+    return uid;
+}
+
+// The directory's address, resolved once off the game thread.
+void unc_start() {
+    static bool started = false;
+    if (started || !g_unc) return;
+    started = true;
+    unc_dir().set_identity(unc_uid(), "Mac player");
+    std::thread([] {
+        std::string host = g_unc_index;
+        uint16_t port = unc::kDefaultPort;
+        const size_t c = host.rfind(':');
+        if (c != std::string::npos) { port = (uint16_t)atoi(host.c_str() + c + 1); host.resize(c); }
+        addrinfo hints{}, *res = nullptr;
+        hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+        if (getaddrinfo(host.c_str(), nullptr, &hints, &res) == 0 && res) {
+            const uint32_t ip = ((sockaddr_in*)res->ai_addr)->sin_addr.s_addr;
+            freeaddrinfo(res);
+            unc_dir().set_server(ip, port ? port : unc::kDefaultPort);
+            fprintf(stderr, "[UNC] directory %s -> %s:%u\n", g_unc_index.c_str(), ip_text(ip).c_str(), port);
+        } else {
+            fprintf(stderr, "[UNC] directory %s does not resolve\n", g_unc_index.c_str());
+        }
+    }).detach();
+}
+
+// The snapshot the T6Index table reads, as Lua.
+std::string unc_state_lua() {
+    unc::Directory& d = unc_dir();
+    int total = 0, online = 0, lobbies = 0;
+    const std::vector<unc::Entry> rows = d.list(&total);
+    const bool counted = d.count(&online, &lobbies);
+    std::string o = "local s = rawget(LUI, \"bo2unc\") if not s then return end s.snap = {";
+    o += "configured = " + std::string(d.server_ip() ? "true" : "false");
+    o += ", list = " + std::to_string((int)d.list_state()) + ", listError = " + lua_quote(d.list_error());
+    o += ", total = " + std::to_string(total);
+    o += ", count = " + std::to_string((int)d.count_state()) + ", counted = " + (counted ? "true" : "false");
+    o += ", online = " + std::to_string(online) + ", lobbies = " + std::to_string(lobbies);
+    o += ", join = " + std::to_string((int)d.join_state()) + ", joinId = " + lua_quote(g_unc_join_id);
+    o += ", joinCode = " + lua_quote(d.join_code()) + ", joinError = " + lua_quote(d.join_error());
+    o += ", listed = " + std::string(d.listed() ? "true" : "false") + ", hostId = " + lua_quote(d.listed_id());
+    o += ", hostError = " + lua_quote(d.host_error()) + ", rows = {";
+    for (const unc::Entry& e : rows)
+        o += "{" + lua_quote(e.id) + "," + std::to_string(e.ping_ms) + "," + lua_quote(e.info) + "},";
+    return o + "}}";
+}
+
+// A request from the T6Index table. Returns the Lua to answer with.
+std::string unc_request(const std::string& cmd) {
+    unc::Directory& d = unc_dir();
+    const uint64_t now = unc_now();
+    auto arg = [&](const char* prefix) { return cmd.substr(strlen(prefix)); };
+    auto starts = [&](const char* prefix) { return cmd.rfind(prefix, 0) == 0; };
+    if (cmd == "bo2lanunc_state") return unc_state_lua();
+    if (cmd == "bo2lanunc_open") { lan_set_open(true); return ""; }
+    if (starts("bo2lanunc_list_")) { lan_set_open(true); d.request_list(0, 0, arg("bo2lanunc_list_"), now); return ""; }
+    if (cmd == "bo2lanunc_ping") { d.ping_list(now); return ""; }
+    if (cmd == "bo2lanunc_count") { lan_set_open(true); d.request_count(now); return ""; }
+    if (cmd == "bo2lanunc_cancel") { d.cancel_join(); g_unc_join_pending = false; return ""; }
+    if (starts("bo2lanunc_join_")) {
+        const std::string a = arg("bo2lanunc_join_");
+        const size_t u = a.find('_');
+        g_unc_join_id = a.substr(0, u);
+        g_join_at = std::chrono::steady_clock::now();          // the main menu keeps the network open (bo2lan_close)
+        lan_set_open(true);
+        d.request_join(g_unc_join_id, false, u == std::string::npos ? "" : a.substr(u + 1), now);
+        g_unc_join_pending = true;
+        return "";
+    }
+    if (starts("bo2lanunc_host_")) {
+        // The menus give what the game knows; the runtime adds who this is and the network's version fields.
+        std::string info = unhex(arg("bo2lanunc_host_"));
+        if (info.size() > 600 || info.find('\n') != std::string::npos) return "";
+        info += "\\protocol\\2091\\mode\\" + std::string(BO2_UNC_MODE) + "\\plat\\" + unc::kPlatform +
+                "\\uid\\" + unc_uid();
+        lan_set_open(true);
+        d.host(true, info, now);
+        return "";
+    }
+    if (cmd == "bo2lanunc_unhost") { d.host(false, "", now); return ""; }
+    if (starts("bo2lanunc_presence_")) {
+        const std::string a = arg("bo2lanunc_presence_");
+        const size_t u = a.find('_');
+        d.presence(true, a.substr(0, u), u == std::string::npos ? "menu" : a.substr(u + 1), d.listed_id(), now);
+        return "";
+    }
+    if (starts("bo2lanunc_name_")) { d.set_identity(unc_uid(), unhex(arg("bo2lanunc_name_"))); return ""; }
+    return "";
+}
+
+// The game thread, every pump: retries and heartbeats, and a finished join goes to the party join (bo2_lan_join).
+void unc_tick() {
+    if (!g_unc) return;
+    unc_start();
+    unc::Directory& d = unc_dir();
+    d.frame(unc_now());
+    for (unc::Event e; d.take_event(&e);) fprintf(stderr, "[UNC] event %d %s\n", (int)e.type, e.text.c_str());
+    if (g_unc_join_pending && d.join_state() == unc::DONE) {
+        g_unc_join_pending = false;
+        const unc::Join j = d.join();
+        if (!j.lobby) {
+            fprintf(stderr, "[UNC] join %s: a running match, not supported yet\n", g_unc_join_id.c_str());
+            return;
+        }
+        const std::string cmd = "!lanjoin " + ip_text(j.ip) + ":" + std::to_string(j.port);
+        fprintf(stderr, "[UNC] join %s -> %s%s\n", g_unc_join_id.c_str(), cmd.c_str(), j.relay ? " (relay)" : "");
+        bo2_cmd_queue(cmd.c_str());
+    }
+}
+}  // namespace
+
 // 0 lets the game's own lookup run.
 extern "C" uint32_t bo2_lan_luafile(uint32_t namep) {
     if (!g_lan) return 0;
@@ -2234,6 +2499,23 @@ extern "C" uint32_t bo2_lan_luafile(uint32_t namep) {
         for (size_t i = kLog.size(); i + 1 < name.size() && name[i] != '.'; i += 2) t += (char)strtol(name.substr(i, 2).c_str(), nullptr, 16);
         fprintf(stderr, "[LAN-LUA-LOG] %s\n", t.c_str());
         return serve_lua(name, "");
+    }
+    if (g_unc && name.rfind("bo2lanunc", 0) == 0) {
+        std::string cmd = name;
+        if (cmd.size() > 4 && cmd.compare(cmd.size() - 4, 4, ".lua") == 0) cmd.resize(cmd.size() - 4);
+        if (cmd == "bo2lanunc") {
+            std::string src(kUncMenusLua, sizeof kUncMenusLua - 1);
+            if (const char* f = bo2_getenv("BO2_UNC_LUA")) {   // development: the script straight from the tree
+                src.clear();
+                if (FILE* fp = fopen(f, "rb")) {
+                    char b[4096];
+                    for (size_t n; (n = fread(b, 1, sizeof b, fp)) > 0;) src.append(b, n);
+                    fclose(fp);
+                }
+            }
+            return serve_lua(name, src);
+        }
+        return serve_lua_slot(name, unc_request(cmd));
     }
     if (name == "bo2lan.lua") {
         fprintf(stderr, "[LAN] menus served (code %s, overlay %s)\n", lan_code(lan_advertised_ip()).c_str(),
@@ -2304,6 +2586,7 @@ extern "C" void bo2_lan_tick(State* s) {
         g_secure_at = 0;
     }
     if (!g_lan || !win32_mem_read32(LUA_STATE)) return;
+    unc_tick();
     static auto next = std::chrono::steady_clock::now();
     const auto now = std::chrono::steady_clock::now();
     if (now < next) return;
@@ -2313,6 +2596,11 @@ extern "C" void bo2_lan_tick(State* s) {
     if (!text && (text = win32_guest_alloc(sizeof kCmd, 4)) != 0)
         for (uint32_t i = 0; i < sizeof kCmd; i++) win32_mem_write8(text + i, (uint8_t)kCmd[i]);
     if (text) guest_call(s, CBUF_ADD_TEXT, {0, text});
+    static const char kUncCmd[] = "execlua bo2lanunc.lua\n";
+    static uint32_t unc_text = 0;
+    if (g_unc && !unc_text && (unc_text = win32_guest_alloc(sizeof kUncCmd, 4)) != 0)
+        for (uint32_t i = 0; i < sizeof kUncCmd; i++) win32_mem_write8(unc_text + i, (uint8_t)kUncCmd[i]);
+    if (unc_text) guest_call(s, CBUF_ADD_TEXT, {0, unc_text});
 }
 #else
 extern "C" void bo2_lan_join(State*, const char*) { fprintf(stderr, "[LAN] lanjoin: multiplayer and Zombies only\n"); }

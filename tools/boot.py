@@ -1653,7 +1653,8 @@ def _finish_build(args, workdir, lifted_o, bc_files, start):
                "../gfx/metal_backend.mm", "../input/pad_gc.mm", "x86_guest_vm.cpp", "interp.cpp"] + (
                    # sps : Demonware (P928), VEH (P925), peau (P781).
                    ["exception_adapter.cpp", "dw_local.cpp", "skin_native.cpp"] if TARGET == "sps" else
-                   ["exception_adapter.cpp", "dw_local.cpp", "cull_native.cpp", "skin_native.cpp", "match_rules.cpp"] + (
+                   ["exception_adapter.cpp", "dw_local.cpp", "unc_directory.cpp", "cull_native.cpp", "skin_native.cpp",
+                    "match_rules.cpp"] + (
                    ["split_screen.cpp"] if TARGET == "zms" else [])):
         # Flat object name: `../audio/coreaudio_out.cpp` would otherwise put its
         # .o OUTSIDE workdir, in a directory that does not exist.

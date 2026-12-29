@@ -180,6 +180,14 @@ local function closeNetwork()
   Engine.Exec(0, "execlua bo2lan_close")
 end
 
+-- Other scripts served with this one (scripts/lua/unc_menus.lua) add their rows through LUI.bo2lan.hooks instead of
+-- wrapping the same functions: two scripts that each put their wrapper back every few seconds would stack wrappers.
+local function runHooks(kind, pane)
+  for _, hook in pairs(state.hooks or {}) do
+    if type(hook[kind]) == "function" then safely(hook[kind], pane) end
+  end
+end
+
 local function install()
   -- "0 Online" under the MULTIPLAYER menu counts players on Activision's servers, which this port never contacts.
   wrapField(CoD.Menu, "GetOnlinePlayerCountText", function()
@@ -190,6 +198,7 @@ local function install()
       return function(pane, ...)
         local result = original(pane, ...)
         safely(addJoinButton, pane, priority)
+        runHooks("mainLobby", pane)
         safely(closeNetwork)
         return result
       end
@@ -200,6 +209,7 @@ local function install()
       local result = original(pane, ...)
       safely(addLanGameButton, pane)
       safely(addGuestNote, pane)
+      runHooks("privateLobby", pane)
       return result
     end
   end)

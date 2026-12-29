@@ -52,6 +52,10 @@
 Nothing goes to the internet, and LAN GAME stays off until the host turns it on. Not yet tested between two Macs: tell
 us how it goes.
 
+**Online, through UNC** (in development, not in a release yet): online play uses
+[Unbound Network Crossplay (UNC)](https://unc-bo2.fun/). You can find the network code and integration guides on
+[GitHub](https://github.com/Unbound-Project/UNC-NetworkCode).
+
 **On one Mac**, in Zombies: plug in a second controller and press Start or A on it in the lobby. Player 2 joins on the
 bottom half of the screen (about 28 fps on an M1).
 
@@ -395,7 +399,11 @@ For a copy the user owns, on hardware the user owns.
   Activision server is contacted, there is no online play, and game ownership is still checked by the player's Steam.
   Playing together goes directly between the players' Macs, over their network or Tailscale; no server is involved.
   The match rules were written in a clean room.
-- The code written here is licensed under GPL-3.0 ([LICENSE](LICENSE)).
+- The code written here is licensed under GPL-3.0 ([LICENSE](LICENSE)), with an additional permission for the UNC
+  NetworkCode files ([LICENSE-EXCEPTION](LICENSE-EXCEPTION)). Those files, in [third_party/unc](third_party/unc), keep
+  their own license ([NOTICE](third_party/unc/NOTICE.md)): online play uses
+  [Unbound Network Crossplay (UNC)](https://unc-bo2.fun/), network code on
+  [GitHub](https://github.com/Unbound-Project/UNC-NetworkCode).
 - Unicorn (GPL-2.0) is never combined with GPL-3.0 code in a distributed binary. The app carries Unicorn's unmodified
   library as a separate file next to the other tools; it is linked into the game binary on the player's own Mac
   ([tools/boot.py](tools/boot.py)), and that binary is never distributed. Each release publishes the source of the
