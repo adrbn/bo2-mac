@@ -21,6 +21,8 @@ constexpr int kRequestTries = 3;
 constexpr uint64_t kPresenceMs = 30000, kPresenceChangeMs = 2000;
 constexpr uint64_t kPunchBurstMs = 100, kPunchSlowMs = 1000, kPunchForMs = 20000;
 constexpr int kPunchBurst = 12;
+constexpr uint64_t kPingRetryMs = 400, kPingWindowMs = 4000;   // a browser ping: 3 tries, answers count for 4 s
+constexpr uint8_t kPingTries = 3;
 constexpr size_t kMaxEntries = 256, kMaxPunches = 16, kMaxBlocks = 32, kMaxEvents = 16;
 constexpr uint8_t kPunch1[8] = {'T', '6', 'P', 'U', 'N', 'C', 'H', 1};
 constexpr uint8_t kPunch2[8] = {'T', '6', 'P', 'U', 'N', 'C', 'H', 2};
@@ -240,6 +242,7 @@ void Directory::request_list(int protocol, uint32_t chk, const std::string& mode
     list_.pages_seen = 0;
     list_.total = 0;
     list_.entries.clear();
+    list_.pings.clear();
     send_list(now);
 }
 
@@ -254,12 +257,23 @@ std::vector<Entry> Directory::list(int* total) const {
 
 void Directory::ping_list(uint64_t now) {
     std::lock_guard<std::mutex> l(mu_);
-    ++list_.ping_gen;
+    list_.ping_gen += kPingTries;                 // a fresh token per try, so a late pong times the try it answers
     list_.ping_at = now;
+    list_.pings.assign(list_.entries.size(), {});
     for (size_t i = 0; i < list_.entries.size(); i++) {
-        const Entry& e = list_.entries[i];
-        if (e.ip) out(e.ip, e.port, "ping " + std::to_string(list_.ping_gen) + ":" + std::to_string(i));
+        list_.entries[i].ping_ms = -1;
+        send_ping(i, now);
     }
+}
+
+// Called with mu_ held. One more try for entry i, if it has a direct address and tries left.
+void Directory::send_ping(size_t i, uint64_t now) {
+    const Entry& e = list_.entries[i];
+    auto& p = list_.pings[i];
+    if (!e.ip || p.tries >= kPingTries) return;
+    p.sent[p.tries] = now;
+    out(e.ip, e.port, "ping " + std::to_string(list_.ping_gen + p.tries) + ":" + std::to_string(i));
+    ++p.tries;
 }
 
 void Directory::send_count(uint64_t now) {
@@ -373,9 +387,11 @@ void Directory::take_text(uint32_t ip, uint16_t port, const std::string& text, u
             if (c == std::string::npos) return;
             const uint32_t gen = (uint32_t)strtoul(t[1].c_str(), nullptr, 10);
             const size_t i = (size_t)atoi(t[1].c_str() + c + 1);
-            if (gen == list_.ping_gen && i < list_.entries.size() && list_.entries[i].ip == ip &&
+            const uint32_t k = gen - list_.ping_gen;
+            if (i < list_.entries.size() && i < list_.pings.size() && k < list_.pings[i].tries &&
+                now - list_.ping_at < kPingWindowMs && list_.entries[i].ip == ip &&
                 list_.entries[i].port == port && list_.entries[i].ping_ms < 0)
-                list_.entries[i].ping_ms = (int)(now - list_.ping_at);
+                list_.entries[i].ping_ms = (int)(now - list_.pings[i].sent[k]);
         }
         return;
     }
@@ -496,6 +512,11 @@ void Directory::frame(uint64_t now) {
         if (!pres_.last || changed || now - pres_.last >= kPresenceMs) send_hello(now);
     }
     retry(list_, now, kListTimeoutMs, &Directory::send_list);
+    if (now - list_.ping_at < kPingWindowMs)
+        for (size_t i = 0; i < list_.pings.size() && i < list_.entries.size(); i++) {
+            const auto& p = list_.pings[i];
+            if (list_.entries[i].ping_ms < 0 && p.tries && now - p.sent[p.tries - 1] >= kPingRetryMs) send_ping(i, now);
+        }
     retry(join_, now, kJoinTimeoutMs, &Directory::send_join);
     retry(count_, now, kCountTimeoutMs, &Directory::send_count);
     for (size_t i = 0; i < punches_.size();) {

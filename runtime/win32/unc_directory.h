@@ -117,6 +117,7 @@ private:
     void send_list(uint64_t now);
     void send_join(uint64_t now);
     void send_count(uint64_t now);
+    void send_ping(size_t i, uint64_t now);
     void send_hello(uint64_t now);
     void take_text(uint32_t ip, uint16_t port, const std::string& text, uint64_t now);
     void take_error(const std::string& code, const std::string& text, uint64_t now);
@@ -149,9 +150,11 @@ private:
         std::string mode;
         uint32_t pages_seen = 0;
         int total = 0;
-        uint32_t ping_gen = 0;
+        uint32_t ping_gen = 0;                    // first token of this round; try k answers with ping_gen + k
         uint64_t ping_at = 0;
         std::vector<Entry> entries;
+        struct PingTry { uint64_t sent[3] = {}; uint8_t tries = 0; };
+        std::vector<PingTry> pings;               // one per entry, for the current round
     } list_;
     struct : Request { int online = 0, lobbies = 0; bool answered = false; } count_;
     struct : Request { std::string id, pin; bool relay = false; Join result; } join_;

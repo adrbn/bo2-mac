@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <thread>
 
 namespace {
@@ -27,7 +28,9 @@ struct Peer {
     uint16_t port = 0;
     unc::Directory dir;
     int game_packets = 0;                     // datagrams the directory left for the game
+    int drop_pings = 0;                       // lose this many outgoing browser pings
     Peer() : dir([this](uint32_t ip, uint16_t p, const void* d, size_t n) {
+        if (drop_pings > 0 && n > 11 && memcmp(d, "T6IX1 ping ", 11) == 0) { drop_pings--; return; }
         sockaddr_in a{};
         a.sin_family = AF_INET; a.sin_addr.s_addr = ip; a.sin_port = htons(p);
         sendto(fd, d, n, 0, (sockaddr*)&a, sizeof a);
@@ -101,6 +104,11 @@ int main(int argc, char** argv) {
         CHECK(rows[0].port == host.port);
         player.dir.ping_list(now_ms());
         CHECK(until(host, player, [&] { return player.dir.list()[0].ping_ms >= 0; }));
+        // a lost ping is sent again; the number times the try that was answered, not the first
+        player.drop_pings = 1;
+        player.dir.ping_list(now_ms());
+        CHECK(until(host, player, [&] { return player.dir.list()[0].ping_ms >= 0; }));
+        CHECK(player.drop_pings == 0 && player.dir.list()[0].ping_ms < 300);
     }
 
     // joins it: the player gets the host's address, the host punches it and the player acks

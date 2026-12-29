@@ -504,14 +504,20 @@ void impl_wsock_ordinal_17(State& st) {
              fromlen = win32_arg(st, 5);
     auto it = g_socks.find(s);
     if (g_lan && it != g_socks.end() && it->second.dgrams.empty() && it->second.fd >= 0) {
-        uint8_t d[65536]; sockaddr_in a{}; socklen_t al = sizeof a;
-        const ssize_t r = ::recvfrom(it->second.fd, d, sizeof d, 0, (sockaddr*)&a, &al);
-        const uint32_t sip = ntohl(a.sin_addr.s_addr);
-        const uint16_t sport = ntohs(a.sin_port);
+        uint8_t d[65536]; sockaddr_in a{}; socklen_t al;
+        ssize_t r; uint32_t sip; uint16_t sport; bool unc_taken;
         // UNC: the directory's datagrams and NAT punches never reach the game; a peer an admin blocked neither.
-        const bool unc_taken = r >= 0 && g_unc && it->second.fd == g_unc_fd &&
-                               (unc_dir().take_packet(a.sin_addr.s_addr, sport, d, (size_t)r, unc_now()) ||
-                                unc_dir().blocked(a.sin_addr.s_addr, sport, unc_now()));
+        // A datagram UNC takes does not end the game's read: the next one is read now, up to 64 in one call.
+        for (int tries = 0;; tries++) {
+            al = sizeof a;
+            r = ::recvfrom(it->second.fd, d, sizeof d, 0, (sockaddr*)&a, &al);
+            sip = ntohl(a.sin_addr.s_addr);
+            sport = ntohs(a.sin_port);
+            unc_taken = r >= 0 && g_unc && it->second.fd == g_unc_fd &&
+                        (unc_dir().take_packet(a.sin_addr.s_addr, sport, d, (size_t)r, unc_now()) ||
+                         unc_dir().blocked(a.sin_addr.s_addr, sport, unc_now()));
+            if (!unc_taken || tries >= 63) break;
+        }
         if (r >= 0 && !unc_taken && lan_reachable(sip)) {
             std::vector<uint8_t> v;
             if (it->second.bound != DW_PORT) {               // a game socket: framed as the relay would
