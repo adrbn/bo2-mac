@@ -1013,8 +1013,10 @@ def lift_one(args):
         os.replace(tmp_fixed, fixed_bc)
         # Nothing reads the intermediates again: ~2 GB on multi (97 k functions), which filled the disk of a fresh
         # build (26/10). With reuse the .bc stays in BOOT_BC_SRC and the workdir holds only .fixed.
+        # remill's raw .bc too in a conversion (BOOT_FOLD_NEXT, scripts/build_steam.sh): 1.1 GB on the campaign that only
+        # the dev tools read (tools/harvest_missing_blocks.py); a resume needs the .fixed alone.
         if True:
-            for t in (ll_path,):
+            for t in (ll_path,) + ((bc_path,) if os.environ.get("BOOT_FOLD_NEXT") and not reuse else ()):
                 try: os.unlink(t)
                 except OSError: pass
         return (va, fixed_bc, True, None)

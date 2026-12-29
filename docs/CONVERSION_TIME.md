@@ -66,3 +66,25 @@ The remaining gains have to come from doing less work.
    `opt -O2` produces; changing it changes every function's code.
 5. **Sharing work between modes**: ~0 % of the functions have the same address and bytes in two modes, so nothing can be
    reused as is. Not worth it.
+
+## Done: win 1, measured on a full campaign conversion
+
+`BOOT_FOLD_NEXT` (set by `scripts/build_steam.sh`): the lift stops once the slices and `stubs.bc` exist, and the fold
+reads its gate (the `_sub_` entries it must keep) from their bitcode with `llvm-nm`. In a conversion the lift also
+deletes remill's raw `func_<va>.bc` as soon as its `.fixed` is written: 1.1 GB on the campaign that only the
+development tools read, and that made a Mac with ~10 GB free stop at the fold's 8 GB check.
+
+| campaign | before (11/06) | after (12/29) |
+|---|---|---|
+| end of lift → fold start (llvm-link, stubs, -O0 compile, first link) | ~3.5 min | 1.7 min |
+| fold (6 slices in parallel) | 22.3 min (8 in parallel) | 20.7 min |
+| link step (native fallbacks, interpreted blocks, link) | ~1 min | 1.4 min |
+| peak disk of the mode folder (from file sizes) | ~4.6 GB | ~2.8 GB |
+
+The lift itself (1177 s) ran with the Mac already swapping 14 GB and is not comparable with the earlier 943 s.
+
+Output: the fold's gate found the same 55 351 entries in the slices as in the `-O2` object. The final `lifted.o`
+defines 55 373 `_sub_` functions against 55 366 for the conversion currently installed (made on 11/03): none is
+missing, and the 7 extra ones (0x53e018, 0x687640, 0x6d6e5b, 0x704971, 0x928f17, 0x9334a8, 0x938650) are roots
+already listed in `tools/lift_roots_sps.txt` that the 11/03 lift did not lift: that is lift changes made since then,
+which this change does not reach (it acts after the function set is fixed). `boot` links with no FATAL.
