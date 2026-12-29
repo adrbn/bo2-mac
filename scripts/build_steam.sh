@@ -12,7 +12,7 @@ ROOT=$PWD; BC=boot_cache; S=~/.bo2-native/steam
 C=$(sysctl -n hw.ncpu); M=$(( $(sysctl -n hw.memsize) >> 31 )); M5=$(( ($(sysctl -n hw.memsize) * 2 / 5) >> 30 ))
 J=${J:-$(( C < M ? C : M ))}; [ "$J" -ge 1 ] || J=1; export J
 F=${F:-$(( C < M5 ? C : M5 ))}; [ "$F" -ge 1 ] || F=1
-say(){ echo "[prepare] $*"; }
+say(){ echo "[prepare] $*"; { echo "$(date "+%F %T") $*" >> $BC/conversion_times.log; } 2>/dev/null || true; }   # stage timings
 die(){ say "❌ $*"; exit 1; }
 libre(){ df -k "$ROOT" | awk 'NR==2{print int($4/1048576)}'; }
 tue(){ local c; for c in $(pgrep -P "$1"); do tue "$c"; done; kill -9 "$1" 2>/dev/null; }
@@ -70,12 +70,12 @@ for spec in "sps 9211 t6sp" "zms 12533 t6zm" "mps 12664 t6mp"; do
     B="LIFT_PISTE_ENTIERE=1 BO2_TARGET=$t BOOT_WORKDIR=$W LIFT_ROOTS_FILE=tools/lift_roots_$t.txt LIFT_RUNWAY_FILE=$W/runway_vide.txt"
     if [ ! -f $W/.plie ]; then
       garde; say "$P %  $3: lift"; echo $SL > $W/.sig_lift; echo $SR > $W/.sig_remill
-      veille $W/lift.log env $B python3 -u tools/boot.py -n $N -j $J --build-only || { [ $? = 124 ] \
+      veille $W/lift.log env $B BOOT_FOLD_NEXT=1 python3 -u tools/boot.py -n $N -j $J --build-only || { [ $? = 124 ] \
         && die "$3 lift made no progress for 45 min (see $W/lift.log)"; die "$3 lift failed (see $W/lift.log)"; }
       garde; say "$((P + 15)) %  $3: fold"
       BOOT_WORKDIR=$W scripts/fold_lift.sh $F > $W/fold.log 2>&1 || die "$3 fold failed (see $W/fold.log)"
       mv ${W}_fold/lifted.o $W/lifted.o; rm -rf ${W}_fold; touch $W/.plie
-      find $W -maxdepth 1 \( -name 'func_*.bc' -o -name 'func_*.bc.fixed' -o -name 'batch_*.bc' \) -delete   # the link only needs lifted.o and bc_files.txt
+      find $W -maxdepth 1 \( -name 'func_*.bc' -o -name 'func_*.bc.fixed' -o -name 'batch_*.bc' -o -name 'stubs.ll' \) -delete   # the link only needs lifted.o and bc_files.txt
     fi
     say "$((P + 25)) %  $3: link"
     zsh tools/steam/native_impl.sh $t > $W/natif.log 2>&1 || die "$3 native fallbacks failed (see $W/natif.log)"
